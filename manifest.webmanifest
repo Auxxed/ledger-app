@@ -1,0 +1,18 @@
+{
+  "name": "Ledger — Sales & Cash Book",
+  "short_name": "Ledger",
+  "description": "Local-first sales book, stock tracker, customer tabs, and cashier balance register.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0d12",
+  "theme_color": "#0b0d12",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
