@@ -1,4 +1,4 @@
-const CACHE = "ledger-v1.7.0";
+const CACHE = "ledger-v1.7.1";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", (event) => {
