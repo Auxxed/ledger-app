@@ -855,6 +855,30 @@ html[data-theme="light"] .tot-seg button.on{background:#fff;box-shadow:0 2px 6px
 .theme-seg{display:flex;gap:6px;background:var(--field);padding:4px;border-radius:12px;border:1px solid var(--border)}
 .theme-seg button{flex:1;border:none;background:none;color:var(--text-secondary);border-radius:9px;padding:9px 10px;font-size:13px;font-weight:700}
 .theme-seg button.on{background:var(--surface);color:var(--text);box-shadow:0 2px 6px rgba(0,0,0,0.18);border:1px solid var(--border-strong)}
+/* ---- 1.8: Move cash, E-Pay wallet, Quick-pick cart badges, Customer price memory, Monthly summary ---- */
+.bal-sec-acts{display:flex;gap:8px;margin-top:8px;margin-bottom:4px}
+.bal-sec-acts .btn{flex:1}
+.epay-card{border-color:var(--warning-border);background:linear-gradient(155deg,rgba(245,158,11,0.11) 0%,var(--surface) 60%)}
+.epay-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.epay-amt{font-size:28px;font-weight:800;letter-spacing:-.8px;font-variant-numeric:tabular-nums;margin-top:2px;color:var(--warning)}
+.epay-acts{display:flex;gap:6px;flex-shrink:0}
+.move-grid{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:end;margin-top:6px}
+.move-swap{width:38px;height:44px;border-radius:11px;border:1px solid var(--border-strong);background:var(--surface-alt);color:var(--text);font-size:16px;font-weight:700;padding:0;display:flex;align-items:center;justify-content:center}
+.qp-qty{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:99px;background:var(--accent);color:#fff;font-size:11px;font-weight:800;font-variant-numeric:tabular-nums}
+.price-mem{margin:-4px 0 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.price-mem:empty{display:none}
+.price-mem-btn{background:var(--accent-bg);border:1px solid var(--accent-border);color:var(--accent-hover);border-radius:9px;padding:6px 10px;font-size:12px;font-weight:700}
+.price-mem-btn:active{opacity:.75}
+.sum-head-btn{background:var(--surface-alt);border:1px solid var(--border-strong);color:var(--text-secondary);border-radius:9px;padding:6px 11px;font-size:12px;font-weight:700}
+.sum-pre{white-space:pre-wrap;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;line-height:1.5;background:var(--field);border:1px solid var(--border);border-radius:12px;padding:12px;color:var(--text);max-height:52vh;overflow:auto;margin:8px 0 0}
+@media print{
+  body *{visibility:hidden!important}
+  #sheetBackdrop,#sheetBackdrop *{visibility:visible!important}
+  #sheetBackdrop{position:static!important;background:#fff!important;display:block!important}
+  .modal-card{box-shadow:none!important;border:none!important;background:#fff!important;color:#000!important;max-height:none!important;overflow:visible!important}
+  .modal-card::before,.sheet-close,.modal-actions{display:none!important}
+  .sum-pre{border:none!important;background:#fff!important;color:#000!important;max-height:none!important;font-size:11pt!important}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -999,7 +1023,7 @@ var editingItemId=null;
 
 var LEDGER_EXPORT_KEY="ledger_lastexport_v1";
 
-var APP_VERSION="1.7.1";
+var APP_VERSION="1.8.0";
 var THEME_KEY="ledger_theme_v1";
 function getTheme(){try{return localStorage.getItem(THEME_KEY)==="light"?"light":"dark";}catch(e){return "dark";}}
 function setTheme(mode){
@@ -1594,9 +1618,33 @@ function saveBalBase(){
 // (or from sinceISO, when given).
 function balSetBase(entry,sinceISO){
   var now=sinceISO||new Date().toISOString();
+  var prevEpay=(balBase&&balBase.epay)?balBase.epay:{amt:0,since:now};
   balBase={};
   CAT_FIELD_KEYS.forEach(function(k){balBase[k]={amt:entry?bn(entry[k]):0,since:now};});
   balBase.cash={amt:entry?bn(entry.cash):0};
+  balBase.epay=prevEpay;
+  saveBalBase();
+}
+// E-Pay wallet (separate from physical cash drawer): starting amount + E-Pay inflows since then - E-Pay expenses deducted from wallet.
+function epayWalletCurrent(){
+  if(!balBase||!balBase.epay)return 0;
+  var from=balBase.epay.since?new Date(balBase.epay.since).getTime():0;
+  var add=0;
+  db.sales.forEach(function(s){
+    partsOf(s).forEach(function(p){if(p.m==="epay"&&new Date(p.t).getTime()>from)add+=p.a;});
+    if(s.pay==="epay"&&s.paid){
+      var t=new Date(s.paidAt||s.date).getTime();
+      if(t>from)add+=(Number(s.rev)||0)-partSum(s);
+    }
+  });
+  db.exp.forEach(function(x){
+    if(x.m==="epay"&&x.bal&&new Date(x.date).getTime()>from)add-=x.amt;
+  });
+  return cents(Math.max(0,bn(balBase.epay.amt)+add));
+}
+function epayWalletSet(v){
+  if(!balBase)balSetBase(balLatestEntry());
+  balBase.epay={amt:cents(bn(v)),since:new Date().toISOString()};
   saveBalBase();
 }
 /* Profit is kept as its own number (balBase.cash), like the categories. It used to be read from
@@ -1877,16 +1925,44 @@ function fitCatRow(){
   });
   if(cut)row.classList.remove("one-row");
 }
+// Looks up the most recent unit price a specific customer paid for a specific item.
+function custLastPrice(custName,itemName){
+  var ck=custKey(custName),ik=itemKey(itemName);
+  if(!ck||!ik)return null;
+  var best=null,bestT=-Infinity;
+  db.sales.forEach(function(s){
+    if(custKey(s.cust)!==ck||itemKey(s.name)!==ik)return;
+    var p=Number(s.price);if(!(p>0))return;
+    var t=new Date(s.date).getTime();
+    if(t>bestT){bestT=t;best={price:cents(p),date:s.date,cust:s.cust.trim()};}
+  });
+  return best;
+}
+function priceMemHtml(){
+  if(editing)return "";
+  var x=cur();if(!x||!f.cust||!x.name)return "";
+  var lp=custLastPrice(f.cust,x.name);
+  if(!lp)return "";
+  var curP=parseFloat(x.price);
+  if(isFinite(curP)&&Math.abs(curP-lp.price)<0.005)
+    return '<span class="tiny" style="margin:0">Matches '+esc(lp.cust)+'\'s usual '+money(lp.price)+'</span>';
+  return '<button type="button" class="price-mem-btn" data-use-price="'+lp.price.toFixed(2)+'">'+
+    esc(lp.cust)+' usually pays '+money(lp.price)+' · tap to use</button>';
+}
 // The open item: Quick pick, name, qty and prices, and its Balance category.
 function itemEditorHtml(x,i,multi,itemOpts){
-  // Quick pick fills this item. When editing a sale it's offered for newly added items only.
+  // Quick pick fills this item (or taps to +1 / add another line automatically on new sales).
   // An item with stock tracking on also shows how many are left.
-  var sm=stockMap();
-  var chips=(!x.id&&db.items.length)?'<div class="lab">Quick pick</div><div class="chips qp">'+quickPickOrder().map(function(it){
-    var left=stockLeft(it,sm);
+  var sm=stockMap(),inCart={};
+  if(!editing)f.items.forEach(function(ln){
+    var k=itemKey(ln.name);
+    if(k)inCart[k]=Math.round(((inCart[k]||0)+(parseFloat(ln.qty)||0))*100)/100;
+  });
+  var chips=(!x.id&&db.items.length)?'<div class="lab lab-row"><span>Quick pick</span><span class="tiny" style="margin:0;text-transform:none;letter-spacing:0">tap to add or +1</span></div><div class="chips qp">'+quickPickOrder().map(function(it){
+    var left=stockLeft(it,sm),cq=inCart[itemKey(it.name)]||0;
     return '<button data-preset="'+esc(it.id)+'">'+esc(it.name)+'<span class="chip-sub">'+money(it.price)+
       (left===null?'':' · <span class="'+stockClass(left,it)+'">'+(left<=0?"out":fmtQty(left)+" left")+'</span>')+
-      '</span></button>';}).join("")+"</div>":"";
+      '</span>'+(cq>0?'<span class="qp-qty">×'+fmtQty(cq)+'</span>':'')+'</button>';}).join("")+"</div>":"";
   var catChips=balLabelsArr.map(function(name,idx){
     if(isCatHidden(idx)&&x.cat!==idx)return "";
     return '<button data-cat="'+idx+'" class="'+(x.cat===idx?"on":"")+'"><span class="cat-dot" style="background:'+CAT_COLORS[idx]+'"></span>'+esc(name)+"</button>";}).join("");
@@ -1907,6 +1983,7 @@ function itemEditorHtml(x,i,multi,itemOpts){
     '<div class="f"><div class="lab">Sell price</div><input id="i-price" type="number" inputmode="decimal" step="0.01" min="0" value="'+esc(x.price)+'" placeholder="0.00"></div>'+
   '</div>'+bkPick+
   '<div class="hint-line" id="stock-hint">'+stockHintHtml()+'</div>'+
+  '<div class="price-mem" id="price-mem">'+priceMemHtml()+'</div>'+
   '<div class="f"><div class="lab">Balance category</div><div class="chips wrap cat-row one-row">'+catChips+'</div>'+
     '<div class="hint-line" id="cat-hint">'+catHintText()+'</div></div>';
   if(x.paid>0)body+='<div class="hint-line">'+money(x.paid)+' has already been paid toward this item.</div>';
@@ -3260,7 +3337,7 @@ function vTotals(){
       '<div class="sc-val">'+money(d.rev)+'</div>'+
       '<div class="tiny">'+plural(d.n,"sale")+(coll.n>0?' · '+pct(d.n)+'%':'')+'</div></div>';};
   var hero='<div class="card hero">'+
-    '<div class="card-head"><div class="lab">Money in</div><div class="tiny">counted the day it\'s paid</div></div>'+
+    '<div class="card-head"><div class="lab">Money in</div><button type="button" class="sum-head-btn" id="tot-share-sum">Share summary</button></div>'+
     '<div class="hero-num">'+money(coll.rev)+'</div>'+
     '<div class="tiny"><span class="'+(coll.prof>=0?"green":"red")+'" style="font-weight:700">'+money(coll.prof)+' profit</span>'+
       (margin!==null?' · '+margin+'% margin':'')+' · '+coll.n+' paid '+(coll.n===1?"sale":"sales")+
@@ -3421,6 +3498,74 @@ function vTotals(){
 }
 
 var dailyState=null;
+function buildPeriodSummaryText(){
+  var P=totPeriod||periodOf(totMode,new Date());
+  var inP=function(iso){var t=new Date(iso).getTime();return t>=P.from&&t<P.to;};
+  var rows=db.sales.filter(function(s){return inP(s.date);});
+  var F=inflowList();
+  var M=sumFlows(F,P.from,P.to),cash=M.cash,epay=M.epay;
+  var collRev=cents(cash.rev+epay.rev),collProf=cents(cash.prof+epay.prof),collN=cash.n+epay.n;
+  var margin=collRev>0?Math.round(collProf/collRev*100):0;
+  var unL=rows.filter(isUnpaidSale),unRev=cents(unL.reduce(function(a,s){return a+owedOf(s);},0));
+  var exps=db.exp.filter(function(x){return inP(x.date);});
+  var expTot=cents(exps.reduce(function(a,x){return a+x.amt;},0));
+  var expCash=cents(exps.reduce(function(a,x){return x.m==="cash"?a+x.amt:a;},0));
+  var expEpay=cents(exps.reduce(function(a,x){return x.m==="epay"?a+x.amt:a;},0));
+  var shrinkP=(db.shrink||[]).filter(function(x){return inP(x.date);});
+  var shrinkTot=cents(shrinkP.reduce(function(a,x){return a+x.cost;},0));
+  var net=cents(collProf-expTot-shrinkTot);
+  var lines=[
+    "LEDGER SUMMARY — "+P.label,
+    "Generated "+prettyDay(localISODate()),
+    "----------------------------------------",
+    "Money in:       "+money(collRev)+" ("+collN+" paid "+(collN===1?"sale":"sales")+")",
+    "  Cash:         "+money(cash.rev)+" ("+cash.n+")",
+    "  E-Pay:        "+money(epay.rev)+" ("+epay.n+")",
+    "Gross profit:   "+money(collProf)+(collRev>0?" ("+margin+"% margin)":"")
+  ];
+  if(expTot>0)lines.push("Expenses:      -"+money(expTot)+" (Cash "+money(expCash)+", E-Pay "+money(expEpay)+")");
+  if(shrinkTot>0)lines.push("Stock loss:    -"+money(shrinkTot)+" ("+shrinkP.length+" "+(shrinkP.length===1?"entry":"entries")+")");
+  lines.push("Net left over:  "+money(net));
+  if(unRev>0)lines.push("Still unpaid:   "+money(unRev)+" ("+countSales(unL)+" "+(countSales(unL)===1?"sale":"sales")+")");
+  lines.push("","BY CATEGORY");
+  balLabelsArr.forEach(function(nm,i){
+    var d=sumFlows(F,P.from,P.to,function(s){return s.cat===i;});
+    var rev=cents(d.cash.rev+d.epay.rev),prof=cents(d.cash.prof+d.epay.prof);
+    var u=cents(unL.filter(function(s){return s.cat===i;}).reduce(function(a,s){return a+owedOf(s);},0));
+    if(isCatHidden(i)&&!(rev>0)&&!(u>0))return;
+    lines.push("  "+nm+": "+money(rev)+" (Cash "+money(d.cash.rev)+", E-Pay "+money(d.epay.rev)+", Profit "+money(prof)+(u>0?", Unpaid "+money(u):"")+")");
+  });
+  var byIt={};
+  rows.forEach(function(s){var k=(s.name||"").trim().toLowerCase();if(!k)return;
+    var o=byIt[k]||(byIt[k]={name:s.name.trim(),q:0,rev:0});o.q+=Number(s.qty)||0;o.rev+=s.rev;});
+  var top=Object.keys(byIt).map(function(k){return byIt[k];}).sort(function(a,b){return b.rev-a.rev;}).slice(0,5);
+  if(top.length){
+    lines.push("","TOP ITEMS");
+    top.forEach(function(o,i){lines.push("  "+(i+1)+". "+o.name+" — "+fmtQty(o.q)+" sold ("+money(o.rev)+")");});
+  }
+  return lines.join("\n");
+}
+function openPeriodSummarySheet(){
+  var txt=buildPeriodSummaryText();
+  var title="Summary · "+(totPeriod?totPeriod.label:"");
+  var canShare=!!(navigator.share);
+  openSheet(sheetHead(title)+
+    '<p class="sheet-lead">Clean summary for your records, partner, or bookkeeping. Print or save as PDF, copy, or share.</p>'+
+    '<pre class="sum-pre" id="sum-pre">'+esc(txt)+'</pre>'+
+    '<div class="modal-actions">'+
+      '<button class="cancel" id="sum-print">Print / PDF</button>'+
+      (canShare?'<button class="cancel" id="sum-share">Share</button>':'')+
+      '<button class="save" id="sum-copy">Copy</button>'+
+    '</div>',
+    function(){
+      $("sum-copy").onclick=function(){copyPlain(txt,"Summary copied");};
+      $("sum-print").onclick=function(){try{window.print();}catch(e){toast("Print not available here");}};
+      var sh=$("sum-share");
+      if(sh)sh.onclick=function(){
+        navigator.share({title:title,text:txt}).catch(function(err){if(err&&err.name!=="AbortError")copyPlain(txt,"Summary copied");});
+      };
+    });
+}
 // Rounds a chart's top value up to a clean number: 1, 2, 2.5, 5 x 10^n
 function niceCeil(v){
   if(!(v>0))return 0;
@@ -3827,6 +3972,113 @@ function openShiftCloseSheet(){
     });
 }
 
+function openMoveCashSheet(){
+  var latest=balDisplay();
+  var stacks=[];
+  CAT_FIELD_KEYS.forEach(function(k,i){
+    var v=bn(latest[k]);
+    if(isCatHidden(i)&&!(v>0))return;
+    stacks.push({key:k,label:balLabelsArr[i],amt:cents(v)});
+  });
+  stacks.push({key:"cash",label:"Profit",amt:cents(bn(latest.cash))});
+  if(stacks.length<2)return toast("Need at least 2 cash stacks to move between");
+  var fromDef=stacks[stacks.length-1].amt>0?"cash":(stacks.filter(function(s){return s.amt>0;})[0]||stacks[0]).key;
+  var toDef=(stacks.filter(function(s){return s.key!==fromDef;})[0]||stacks[0]).key;
+  var opts=function(sel){return stacks.map(function(s){
+    return '<option value="'+s.key+'"'+(s.key===sel?' selected':'')+'>'+esc(s.label)+' ('+bmoney(s.amt)+')</option>';}).join("");};
+  openSheet(sheetHead("Move cash between stacks")+
+    '<p class="sheet-lead">Transfer physical cash from one stack to another (e.g. Profit → a category for a reup, or moving small bills). Total cash on hand stays the same.</p>'+
+    '<div class="move-grid">'+
+      '<div><label for="mv-from">From</label><select id="mv-from">'+opts(fromDef)+'</select></div>'+
+      '<button type="button" class="move-swap" id="mv-swap" aria-label="Swap From and To">⇄</button>'+
+      '<div><label for="mv-to">To</label><select id="mv-to">'+opts(toDef)+'</select></div>'+
+    '</div>'+
+    '<label for="mv-amt">Amount</label>'+
+    '<div class="paybox-row"><input id="mv-amt" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00">'+
+    '<button type="button" class="btn sm alt" id="mv-all">All</button></div>'+
+    '<label for="mv-note">Note (optional)</label><input id="mv-note" maxlength="100" placeholder="e.g. Change for drawer, cover reup">'+
+    '<div class="modal-actions"><button class="cancel" data-sheet-close>Cancel</button><button class="save" id="mv-go">Move cash</button></div>',
+    function(){
+      var getStack=function(k){return stacks.filter(function(s){return s.key===k;})[0];};
+      $("mv-swap").onclick=function(){
+        var a=$("mv-from").value,b=$("mv-to").value;
+        $("mv-from").value=b;$("mv-to").value=a;
+      };
+      $("mv-all").onclick=function(){
+        var s=getStack($("mv-from").value);
+        if(s&&s.amt>0)$("mv-amt").value=s.amt.toFixed(2);
+      };
+      $("mv-go").onclick=function(){
+        var fk=$("mv-from").value,tk=$("mv-to").value;
+        if(fk===tk)return toast("Pick two different stacks");
+        var fs=getStack(fk),ts=getStack(tk);
+        var amt=cents(parseFloat($("mv-amt").value));
+        if(!(amt>0))return toast("Enter an amount to move");
+        if(!fs||amt>fs.amt+0.004)return toast(fs.label+" only has "+bmoney(fs.amt));
+        var snap=balSnapshot();
+        var todayEntry=balGetOrCreateEntry(localISODate());
+        CAT_FIELD_KEYS.forEach(function(k){todayEntry[k]=bn(latest[k]);});
+        todayEntry.cash=bn(latest.cash);
+        todayEntry[fk]=cents(Math.max(0,todayEntry[fk]-amt));
+        todayEntry[tk]=cents(todayEntry[tk]+amt);
+        balSetBase(todayEntry);
+        saveBal();
+        var note=$("mv-note").value.trim();
+        balNoteToday("Moved "+money(amt)+": "+fs.label+" → "+ts.label+(note?" ("+note+")":""));
+        closeSheet();
+        if(tab==="balance")renderBalanceTab();else render();
+        offerUndo("Moved "+money(amt)+" from "+fs.label+" to "+ts.label,function(){balRestore(snap);});
+      };
+    });
+}
+
+function openEpayCashoutSheet(mode){
+  var have=epayWalletCurrent(),isSet=mode==="set";
+  if(!isSet&&!(have>0))return toast("E-Pay wallet is already $0.00");
+  openSheet(sheetHead(isSet?"Set E-Pay wallet":"Cash out E-Pay wallet")+
+    '<p class="sheet-lead">'+(isSet?'Set your current E-Pay wallet balance (CashApp, Venmo, Zelle). Future E-Pay sales add on top automatically.'
+      :'Record a transfer to your bank or spend from E-Pay. Wallet is <b>'+bmoney(have)+'</b> right now. Separate from your physical cash drawer.')+'</p>'+
+    '<label for="ep-amt">'+(isSet?'Current E-Pay balance':'Amount cashed out')+'</label>'+
+    '<div class="paybox-row"><input id="ep-amt" type="number" inputmode="decimal" step="0.01" min="0" placeholder="'+(isSet?have.toFixed(2):"0.00")+'" value="'+(isSet?have.toFixed(2):"")+'">'+
+    (isSet?'':'<button type="button" class="btn sm alt" id="ep-all">All of it</button>')+'</div>'+
+    (isSet?'':'<label for="ep-note">Note (optional)</label><input id="ep-note" maxlength="100" placeholder="e.g. Transferred to bank">')+
+    '<div class="modal-actions"><button class="cancel" data-sheet-close>Cancel</button><button class="save" id="ep-go">'+(isSet?'Save balance':'Cash out')+'</button></div>',
+    function(){
+      var allBtn=$("ep-all");
+      if(allBtn)allBtn.onclick=function(){$("ep-amt").value=have.toFixed(2);};
+      $("ep-go").onclick=function(){
+        var v=cents(parseFloat($("ep-amt").value));
+        if(!isFinite(v)||v<0)return toast("Amount can't be negative");
+        if(!isSet&&!(v>0))return toast("Enter how much you cashed out");
+        if(!isSet&&v>have+0.004)return toast("E-Pay wallet only has "+bmoney(have));
+        var snap=balSnapshot();
+        var next=isSet?v:cents(Math.max(0,have-v));
+        epayWalletSet(next);
+        if(!isSet){
+          var note=$("ep-note")?$("ep-note").value.trim():"";
+          balNoteToday("E-Pay cashout "+money(v)+(note?" ("+note+")":""));
+        }
+        closeSheet();
+        if(tab==="balance")renderBalanceTab();else render();
+        offerUndo(isSet?("E-Pay wallet set to "+bmoney(next)):(money(v)+" cashed out of E-Pay · "+bmoney(next)+" left"),function(){balRestore(snap);});
+      };
+    });
+}
+
+function epayWalletCardHtml(){
+  var ep=epayWalletCurrent();
+  var now=new Date(),d0=dayStart(now).getTime(),d1=d0+DAY_MS;
+  var todayEp=sumFlows(inflowList(),d0,d1).epay.rev;
+  return '<div class="card epay-card">'+
+    '<div class="epay-top">'+
+      '<div><div class="lab" style="margin:0;color:var(--warning)"><span class="dot epay" style="width:7px;height:7px;margin-right:6px"></span>E-Pay wallet</div>'+
+      '<div class="epay-amt" id="bal-epayAmt">'+bmoney(ep)+'</div>'+
+      '<div class="tiny" style="margin:2px 0 0">'+(todayEp>0?'+'+money(todayEp)+' today · ':'')+'Separate from physical cash</div></div>'+
+      '<div class="epay-acts"><button type="button" class="mini-btn" id="epay-set-btn">Set</button>'+
+      '<button type="button" class="btn sm tint-epay" id="epay-cashout-btn">Cash out</button></div>'+
+    '</div></div>';
+}
+
 function vBalance(){
   // Works from the copy in memory. (Re-reading storage here used to throw away an entry
   // whenever the save had failed, e.g. with storage full.)
@@ -3875,11 +4127,12 @@ function vBalance(){
       '<button class="add'+(balEditingId?" editing":"")+'" id="bal-add">'+(balEditingId?"Save changes":"Save entry")+'</button>'+
       (balEditingId?'<button class="cancelEdit show" id="bal-cancelEdit">Cancel</button>':"")+
     '</div>'
-    :'<div class="bal-top-acts"><button class="btn" id="bal-shift-close">Close shift / Count cash</button><button class="btn alt" id="bal-form-open">Set by hand</button></div>';
+    :'<div><button class="btn w" id="bal-shift-close">Close shift / Count cash</button>'+
+      '<div class="bal-sec-acts"><button class="btn alt" id="bal-move-cash">Move cash ⇄</button><button class="btn alt" id="bal-form-open">Set by hand</button></div></div>';
 
-  return '<p class="intro">The cash from your sales, kept by category. <span class=nw>E-Pay</span> never counts here.</p>'+
+  return '<p class="intro">Physical cash from your sales, split by category. E-Pay is tracked in its own wallet below.</p>'+
   '<div class="banner" id="bal-backupBanner"><span class="bn-msg" id="bal-backupMsg"></span><button id="bal-backupNow">Back up</button></div>'+
-  hero+form+cashLogCardHtml()+stockCardHtml()+
+  hero+form+epayWalletCardHtml()+cashLogCardHtml()+stockCardHtml()+
   '<div class="sec">History</div>'+
   '<div class="toolbar"><input type="text" id="bal-search" placeholder="Search by date or notes" value="'+esc(balSearchQ)+'">'+
     '<button id="bal-sortToggle">'+(balSortDesc?"Newest ▾":"Oldest ▴")+'</button></div>'+
@@ -3930,6 +4183,7 @@ function updateBalSummary(){
   sc.textContent=bmoney(totalOf(latest));
   cs.innerHTML=balChipsHtml(latest);
   if(sp)sp.innerHTML=balSplitHtml(latest);
+  var ep=$("bal-epayAmt");if(ep)ep.textContent=bmoney(epayWalletCurrent());
 }
 
 function updateBalBackupBanner(){
@@ -4078,6 +4332,12 @@ function wireBalance(){
 
   var scBtn=$("bal-shift-close");
   if(scBtn)scBtn.addEventListener("click",openShiftCloseSheet);
+  var mvBtn=$("bal-move-cash");
+  if(mvBtn)mvBtn.addEventListener("click",openMoveCashSheet);
+  var epCo=$("epay-cashout-btn");
+  if(epCo)epCo.addEventListener("click",function(){openEpayCashoutSheet("cashout");});
+  var epSet=$("epay-set-btn");
+  if(epSet)epSet.addEventListener("click",function(){openEpayCashoutSheet("set");});
   var clToggle=$("cash-log-toggle");
   if(clToggle)clToggle.addEventListener("click",function(){cashLogOpen=!cashLogOpen;renderBalanceTab();});
 
@@ -4370,6 +4630,7 @@ function applyBackup(p){
       balBase=nb;
       // A backup from before 1.4 keeps Profit in its newest balance entry.
       if(!balBase.cash){var le=balLatestEntry();balBase.cash={amt:le?bn(le.cash):0};}
+      if(!balBase.epay)balBase.epay={amt:0,since:new Date().toISOString()};
       saveBalBase();
     }else balSetBase(balLatestEntry());
     var lb=normLabels(p.balanceLabels);if(lb)saveBalLabels(lb);
@@ -4638,6 +4899,7 @@ function normBase(p){
     o[k]={amt:bn(b.amt),since:b.since?String(b.since):""};
   });
   if(p.cash&&typeof p.cash==="object"&&isFinite(Number(p.cash.amt)))o.cash={amt:bn(p.cash.amt)};
+  if(p.epay&&typeof p.epay==="object"&&isFinite(Number(p.epay.amt)))o.epay={amt:bn(p.epay.amt),since:p.epay.since?String(p.epay.since):""};
   return o;
 }
 
@@ -5264,7 +5526,8 @@ function openExpenseSheet(id){
     var w=e.what.trim(),k=w.toLowerCase();
     if(w&&!seen[k]&&recent.length<6){seen[k]=1;recent.push(w);}
   });
-  var defBal=x?!!x.bal:(profNow>0);
+  var epNow=epayWalletCurrent();
+  var defBal=x?!!x.bal:(m==="cash"?profNow>0:epNow>0);
   openSheet(sheetHead(x?"Edit expense":"Add an expense")+
     '<p class="sheet-lead">Money you spent to keep selling: gas, bags, supplies, fees. It comes off your profit on Totals.</p>'+
     '<label for="exp-amt">Amount</label><input id="exp-amt" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" value="'+(x?esc(x.amt):"")+'">'+
@@ -5273,18 +5536,20 @@ function openExpenseSheet(id){
       return '<button type="button" data-what="'+esc(w)+'">'+esc(w)+'</button>';}).join("")+'</div>':'')+
     '<label>Paid with</label><div class="pay" id="exp-pay">'+
       '<button type="button" data-xpay="cash">Cash</button><button type="button" data-xpay="epay">E-Pay</button></div>'+
-    '<label class="check-row" id="exp-bal-wrap" style="margin-top:12px;'+(m==="cash"?"":"display:none")+'">'+
+    '<label class="check-row" id="exp-bal-wrap" style="margin-top:12px">'+
       '<input type="checkbox" id="exp-bal"'+(defBal?" checked":"")+'>'+
-      '<span>Deduct from Profit balance <span class="nw">('+bmoney(profNow)+' now)</span></span></label>'+
+      '<span id="exp-bal-lbl"></span></label>'+
     '<label for="exp-date">Date</label><input id="exp-date" type="date" max="'+localISODate()+'" value="'+localISODate(x?new Date(x.date):new Date())+'">'+
     '<div class="modal-actions">'+
       (x?'<button class="cancel del" id="exp-del">Delete</button>':'<button class="cancel" data-sheet-close>Cancel</button>')+
       '<button class="save" id="exp-save">'+(x?"Save":"Add expense")+'</button></div>',
     function(){
-      var bw=$("exp-bal-wrap");
+      var bl=$("exp-bal-lbl");
       var paint=function(){
         $("exp-pay").querySelectorAll("button").forEach(function(b){b.classList.toggle("on",b.dataset.xpay===m);});
-        if(bw)bw.style.display=m==="cash"?"flex":"none";
+        if(bl)bl.innerHTML=m==="cash"
+          ?'Deduct from Profit balance <span class="nw">('+bmoney(profNow)+' now)</span>'
+          :'Deduct from E-Pay wallet <span class="nw">('+bmoney(epNow)+' now)</span>';
       };
       paint();
       $("exp-pay").onclick=function(ev){var b=ev.target.closest("[data-xpay]");if(b){m=b.dataset.xpay;paint();}};
@@ -5294,9 +5559,9 @@ function openExpenseSheet(id){
       if(del)del.onclick=function(){
         var at=db.exp.indexOf(x),snap=x.bal?balSnapshot():null;
         db.exp.splice(at,1);
-        if(x.bal)balSetProfit(cents(balProfit()+x.amt));
+        if(x.bal&&x.m==="cash")balSetProfit(cents(balProfit()+x.amt));
         closeSheet();saveLedger();render();
-        offerUndo(x.what+" · "+money(x.amt)+" deleted"+(x.bal?" · restored to Profit":""),function(){
+        offerUndo(x.what+" · "+money(x.amt)+" deleted"+(x.bal?(x.m==="cash"?" · restored to Profit":" · restored to E-Pay"):""),function(){
           db.exp.splice(Math.min(at,db.exp.length),0,x);if(snap)balRestore(snap);saveLedger();});
       };
       $("exp-save").onclick=function(){
@@ -5307,14 +5572,14 @@ function openExpenseSheet(id){
         var dv=$("exp-date").value,today=localISODate();
         if(!/^\d{4}-\d{2}-\d{2}$/.test(dv))dv=today;
         if(dv>today)return toast("Date can't be in the future");
-        var wantBal=m==="cash"&&!!($("exp-bal")&&$("exp-bal").checked);
+        var wantBal=!!($("exp-bal")&&$("exp-bal").checked);
         // Same day as before keeps its time; today is "now"; another day is saved at noon.
         var date=(x&&localISODate(new Date(x.date))===dv)?x.date
           :dv===today?new Date().toISOString():new Date(dv+"T12:00:00").toISOString();
         var snap=balSnapshot();
         if(x){
           var old={amt:x.amt,what:x.what,m:x.m,date:x.date,bal:!!x.bal};
-          var oldDed=old.bal?old.amt:0,newDed=wantBal?amt:0,delta=cents(oldDed-newDed);
+          var oldCashDed=(old.bal&&old.m==="cash")?old.amt:0,newCashDed=(wantBal&&m==="cash")?amt:0,delta=cents(oldCashDed-newCashDed);
           if(Math.abs(delta)>=0.005)balSetProfit(Math.max(0,cents(balProfit()+delta)));
           x.amt=amt;x.what=what;x.m=m;x.date=date;if(wantBal)x.bal=true;else delete x.bal;
           closeSheet();saveLedger();render();
@@ -5325,13 +5590,15 @@ function openExpenseSheet(id){
           var e={id:uid(),date:date,amt:amt,what:what,m:m};
           if(wantBal){
             e.bal=true;
-            balSetProfit(Math.max(0,cents(balProfit()-amt)));
-            balNoteToday("Expense: "+what+" (-"+money(amt)+")");
+            if(m==="cash"){
+              balSetProfit(Math.max(0,cents(balProfit()-amt)));
+              balNoteToday("Expense: "+what+" (-"+money(amt)+")");
+            }
           }
           db.exp.unshift(e);
           closeSheet();saveLedger();render();
-          offerUndo(what+" · "+money(amt)+" added"+(wantBal?" · deducted from Profit":""),function(){
-            db.exp=db.exp.filter(function(y){return y!==e;});if(wantBal)balRestore(snap);saveLedger();});
+          offerUndo(what+" · "+money(amt)+" added"+(wantBal?(m==="cash"?" · deducted from Profit":" · deducted from E-Pay"):""),function(){
+            db.exp=db.exp.filter(function(y){return y!==e;});if(wantBal&&m==="cash")balRestore(snap);saveLedger();});
         }
       };
     });
@@ -5735,7 +6002,7 @@ function demoData(){
     bal:[{id:"demo-b0",d:dAgo(30),a:110,b:60,c:240,catD:30,cash:120,n:""},
          {id:"demo-b1",d:dAgo(16),a:85,b:45,c:310,catD:20,cash:210,n:"Reup Plates"},
          {id:"demo-b2",d:dAgo(9),a:40,b:25,c:120,catD:10,cash:310,n:"Counted the cash box"}],
-    base:{a:{amt:40,since:since},b:{amt:25,since:since},c:{amt:120,since:since},catD:{amt:10,since:since},cash:{amt:310}},
+    base:{a:{amt:40,since:since},b:{amt:25,since:since},c:{amt:120,since:since},catD:{amt:10,since:since},cash:{amt:310},epay:{amt:85,since:since}},
     labels:["Drinks","Snacks","Plates","Other"]
   };
 }
@@ -5754,6 +6021,7 @@ function maybeWhatsNew(){
   openSheet(sheetHead("New in Ledger "+APP_VERSION)+
     '<p class="sheet-lead">Your sales, people and Balance are all still here. Here\'s what changed:</p>'+
     '<ul class="wn-list">'+
+    li("Move cash, E-Pay wallet, tap-to-+1 cart, price memory & monthly summary (1.8.0)","<b>Balance</b> adds <b>Move cash ⇄</b> to transfer between stacks and a separate <b>E-Pay wallet</b> with <b>Cash out</b> (E-Pay expenses can also deduct from it). <b>New sale</b> Quick pick now adds lines or increments Qty (+1) on tap and remembers each customer's usual price per item. <b>Totals</b> adds one-tap <b>Share summary</b> for copying, sharing, or printing/PDF.")+
     li("Per-category cashier shift close & refreshed UI (1.7.1)","<b>Close shift / Count cash</b> now counts each category's cash stack and Profit separately (with per-envelope bill counters, exact checkmarks, and individual over/short reconciliation). Plus a cleaner obsidian-glass dark theme, optional Daylight Light mode in Settings, and color-coded category indicators across Balance, Totals, and New sale.")+
     li("Cash log, category analytics & offline PWA (1.7.0)","Balance adds an expandable <b>Today's cash log</b>, stock retail/profit valuation, loss/comp tracking, and a low-stock dot on the Balance tab. Totals adds category totals, profit/margin, unpaid amounts and tap-to-filter; New sale adds a cash change calculator; People adds split Cash + E-Pay tab payments, unpaid aging and optional tab limits; Cash expenses can deduct directly from Profit; unused categories can be hidden; and the app caches offline via a Service Worker.")+
     li("Draft recovery, faster filtering & pricing helpers (1.6.0)","Half-typed sales now save automatically if the browser reloads, Sales adds quick date & category filter pills, Expenses shows Cash vs. E-Pay totals, People adds a one-tap Full payment button, Bulk stock setup previews profit per size, and keyboard shortcuts (/ to search, Enter to record, Tab focus trap) are built in.")+
@@ -5864,11 +6132,12 @@ function liveTotals(){
   var ow=$("o-warn");if(ow)ow.textContent=(t.rev>0&&t.prof<0)?" · below cost":"";
   if(pr)pr.innerHTML=payRouteHtml();
   if(dh)dh.innerHTML=discHintHtml(t);
-  var sh=$("split-hint"),cl=$("cust-lab"),st=$("stock-hint"),ch=$("cust-hint");
+  var sh=$("split-hint"),cl=$("cust-lab"),st=$("stock-hint"),ch=$("cust-hint"),pm=$("price-mem");
   if(sh)sh.innerHTML=splitHintHtml(t);
   if(cl)cl.innerHTML=custLabHtml(); // a split that leaves some unpaid needs a name
   if(st)st.innerHTML=stockHintHtml();
   if(ch&&$("i-cust"))ch.innerHTML=custHint($("i-cust").value);
+  if(pm)pm.innerHTML=priceMemHtml();
   var tb=$("tend-box"),tc=$("tend-chips"),to=$("tend-out");
   if(tb)tb.style.display=t.rev>0?"":"none";
   if(tc)tc.innerHTML=tendChipsHtml(t.rev);
@@ -5958,8 +6227,10 @@ function wire(){
     // Customer: the chips under the box narrow down as you type; tap one to fill it in.
     var ci=$("i-cust"),cc=$("cust-chips");
     var custChanged=function(){
+      f.cust=ci.value;
       var h=$("cust-hint");if(h)h.innerHTML=custHint(ci.value);
       if(cc)cc.innerHTML=custChipsHtml(ci.value);
+      var pm=$("price-mem");if(pm)pm.innerHTML=priceMemHtml();
     };
     if(ci)ci.addEventListener("input",custChanged);
     if(cc)cc.onclick=function(ev){
@@ -5989,8 +6260,15 @@ function wire(){
     if(ni&&!cur().id)
       ni.addEventListener("input",function(e){
         if(!e.inputType||e.inputType==="insertReplacementText")fillFromSaved();
-        readForm();var sh=$("stock-hint");if(sh)sh.innerHTML=stockHintHtml(); // how many are left, if it's counted
+        readForm();
+        var sh=$("stock-hint");if(sh)sh.innerHTML=stockHintHtml(); // how many are left, if it's counted
+        var pm=$("price-mem");if(pm)pm.innerHTML=priceMemHtml();
       });
+    var pmEl=$("price-mem");
+    if(pmEl)pmEl.onclick=function(ev){
+      var b=ev.target.closest("[data-use-price]");if(!b)return;
+      var pr=$("i-price");if(pr){pr.value=b.dataset.usePrice;liveTotals();}
+    };
     document.querySelectorAll("[data-pay]").forEach(function(b){
       b.addEventListener("click",function(){readForm();f.pay=b.dataset.pay;render();});});
     document.querySelectorAll("[data-cat]").forEach(function(b){
@@ -6002,10 +6280,39 @@ function wire(){
       b.addEventListener("click",function(){
         readForm();
         var it=db.items.filter(function(i){return i.id===b.dataset.preset;})[0];
-        if(it){var x=cur();x.name=it.name;x.cost=String(it.cost);x.price=String(it.price);
-          x.cat=(it.cat!=null&&it.cat!==undefined)?it.cat:0;
+        if(!it)return;
+        var applyIt=function(x){
+          x.name=it.name;x.cost=String(it.cost);x.price=String(it.price);
+          x.cat=(it.cat!=null&&it.cat!==undefined)?it.cat:firstVisibleCat();
           if(it.bk&&it.w>0){x.bk=it.bk;x.w=it.w;}else{delete x.bk;delete x.w;}
-          render();}});});
+          // If a customer is already chosen and has custom price memory for this item, keep default price & show pill
+        };
+        if(!editing){
+          var existingIdx=-1,ik=itemKey(it.name);
+          for(var idx=0;idx<f.items.length;idx++){
+            if(!f.items[idx].id&&itemKey(f.items[idx].name)===ik){existingIdx=idx;break;}
+          }
+          if(existingIdx>=0){
+            var ex=f.items[existingIdx];
+            ex.qty=fmtQty((parseFloat(ex.qty)||0)+1);
+            f.act=existingIdx;
+            render();
+            toast(ex.qty+"× "+it.name,1100);
+            return;
+          }
+          if(!isBlankItem(cur())){
+            var nl=blankItem(it.cat!=null?it.cat:firstVisibleCat());
+            applyIt(nl);
+            f.items.push(nl);
+            f.act=f.items.length-1;
+            render();
+            toast("Added "+it.name,1100);
+            return;
+          }
+        }
+        applyIt(cur());
+        render();
+      });});
     // A size of something you buy in bulk: fills the item and takes its weight off that supply.
     // Tapping the lit one again keeps the item but stops it coming off stock.
     document.querySelectorAll("[data-bk]").forEach(function(btn){
@@ -6101,6 +6408,8 @@ function wire(){
 
   if(tab==="totals"){
     var mp=$("m-prev"),mn=$("m-next");
+    var ss=$("tot-share-sum");
+    if(ss)ss.addEventListener("click",openPeriodSummarySheet);
     // Earlier / later: step one week, month or year. Landing on the current one follows "now" again.
     var step=function(n){
       var d=shiftPeriod(totPeriod,n).getTime(),p=periodOf(totMode,new Date(d),true),nowT=Date.now();
@@ -6504,6 +6813,7 @@ migrateDeferredSync();
 if(!balBase)balSetBase(balLatestEntry());
 // First run of 1.4: Profit moves out of the newest History row into its own saved number.
 if(!balBase.cash){var le0=balLatestEntry();balBase.cash={amt:le0?bn(le0.cash):0};saveBalBase();}
+if(!balBase.epay){balBase.epay={amt:0,since:new Date().toISOString()};saveBalBase();}
 // First run of 1.4: start the "changes since your last backup" count from what the old counters say.
 if(getChanges()===null)setChanges(getBackupAt()
   ?Math.max(0,db.sales.length-getLedgerExportCount())+Math.max(0,balData.length-getBalExportCount())
