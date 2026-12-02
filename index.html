@@ -868,7 +868,21 @@ html[data-theme="light"] .tot-seg button.on{background:#fff;box-shadow:0 2px 6px
 .epay-acts{display:flex;gap:6px;flex-shrink:0}
 .move-grid{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:end;margin-top:6px}
 .move-swap{width:38px;height:44px;border-radius:11px;border:1px solid var(--border-strong);background:var(--surface-alt);color:var(--text);font-size:16px;font-weight:700;padding:0;display:flex;align-items:center;justify-content:center}
-.qp-qty{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:99px;background:var(--accent);color:#fff;font-size:11px;font-weight:800;font-variant-numeric:tabular-nums}
+.qp-cats{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;margin-bottom:8px;scrollbar-width:none}
+.qp-cats::-webkit-scrollbar{display:none}
+.qp-cats button{flex-shrink:0;display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;border:1px solid var(--border);background:var(--field);color:var(--text-secondary);font-size:11.5px;font-weight:700;white-space:nowrap}
+.qp-cats button.on{color:var(--accent-hover);background:var(--accent-bg);border-color:var(--accent)}
+.chips.qp button .cat-dot{margin-right:6px;vertical-align:0}
+.qty-step{display:flex;align-items:stretch;border:1px solid var(--border-strong);border-radius:11px;background:var(--field);overflow:hidden}
+.qty-step button{width:30px;flex-shrink:0;border:none;background:var(--surface-alt);color:var(--text);font-size:17px;font-weight:700;padding:0;display:flex;align-items:center;justify-content:center;line-height:1}
+.qty-step button:active{background:var(--accent-bg);color:var(--accent-hover)}
+.qty-step input{border:none!important;border-radius:0!important;background:transparent!important;text-align:center;padding:11px 2px!important;min-width:0;flex:1;-moz-appearance:textfield}
+.qty-step input::-webkit-outer-spin-button,.qty-step input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.qty-step:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-bg)}
+.sec-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.item-cat-head{display:flex;align-items:center;gap:7px;padding:9px 14px;background:var(--surface-alt);border-top:1px solid var(--border);font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text-secondary)}
+.item-cat-head:first-child{border-top:none}
+.item-cat-head .cnt{margin-left:auto;font-weight:600;color:var(--text-tertiary)}
 .price-mem{margin:-4px 0 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .price-mem:empty{display:none}
 .price-mem-btn{background:var(--accent-bg);border:1px solid var(--accent-border);color:var(--accent-hover);border-radius:9px;padding:6px 10px;font-size:12px;font-weight:700}
@@ -980,6 +994,7 @@ var balData=[];
 var balLabelsArr=["Category A","Category B","Category C","Category D"];
 var balHiddenArr=[false,false,false,false];
 var tab="new";
+var qpCatFilter="all";
 var pendingRestore=null;
 // New sale form. Each item has its own name, qty, prices and Balance category;
 // payment, customer, date and note are shared by the whole sale. act = the item being edited.
@@ -1024,7 +1039,7 @@ var editingItemId=null;
 
 var LEDGER_EXPORT_KEY="ledger_lastexport_v1";
 
-var APP_VERSION="1.9.0";
+var APP_VERSION="1.9.1";
 var THEME_KEY="ledger_theme_v1";
 function getTheme(){try{return localStorage.getItem(THEME_KEY)==="light"?"light":"dark";}catch(e){return "dark";}}
 function setTheme(mode){
@@ -1983,18 +1998,33 @@ function priceMemHtml(){
 }
 // The open item: Quick pick, name, qty and prices, and its Balance category.
 function itemEditorHtml(x,i,multi,itemOpts){
-  // Quick pick fills this item (or taps to +1 / add another line automatically on new sales).
+  // Quick pick fills this item. When editing a sale it's offered for newly added items only.
   // An item with stock tracking on also shows how many are left.
-  var sm=stockMap(),inCart={};
-  if(!editing)f.items.forEach(function(ln){
-    var k=itemKey(ln.name);
-    if(k)inCart[k]=Math.round(((inCart[k]||0)+(parseFloat(ln.qty)||0))*100)/100;
-  });
-  var chips=(!x.id&&db.items.length)?'<div class="lab lab-row"><span>Quick pick</span><span class="tiny" style="margin:0;text-transform:none;letter-spacing:0">tap to add or +1</span></div><div class="chips qp">'+quickPickOrder().map(function(it){
-    var left=stockLeft(it,sm),cq=inCart[itemKey(it.name)]||0;
-    return '<button data-preset="'+esc(it.id)+'">'+esc(it.name)+'<span class="chip-sub">'+money(it.price)+
-      (left===null?'':' · <span class="'+stockClass(left,it)+'">'+(left<=0?"out":fmtQty(left)+" left")+'</span>')+
-      '</span>'+(cq>0?'<span class="qp-qty">×'+fmtQty(cq)+'</span>':'')+'</button>';}).join("")+"</div>":"";
+  var sm=stockMap(),chips="";
+  if(!x.id&&db.items.length){
+    var ordered=quickPickOrder(),usedMap={},usedCats=[];
+    ordered.forEach(function(it){
+      if(isValidCat(it.cat)&&!usedMap[it.cat]){usedMap[it.cat]=1;usedCats.push(it.cat);}
+    });
+    usedCats.sort(function(a,b){return a-b;});
+    if(qpCatFilter!=="all"&&usedCats.indexOf(Number(qpCatFilter))===-1)qpCatFilter="all";
+    var filterBar=usedCats.length>1
+      ?'<div class="qp-cats">'+
+        '<button type="button" data-qpcat="all" class="'+(qpCatFilter==="all"?"on":"")+'">All</button>'+
+        usedCats.map(function(ci){
+          return '<button type="button" data-qpcat="'+ci+'" class="'+(qpCatFilter===String(ci)?"on":"")+'">'+
+            '<span class="cat-dot" style="background:'+catColor(ci)+'"></span>'+esc(balLabelsArr[ci])+'</button>';
+        }).join("")+'</div>'
+      :"";
+    var shown=qpCatFilter==="all"?ordered:ordered.filter(function(it){return it.cat===Number(qpCatFilter);});
+    var curKey=itemKey(x.name);
+    chips='<div class="lab">Quick pick</div>'+filterBar+'<div class="chips qp">'+shown.map(function(it){
+      var left=stockLeft(it,sm),active=!!curKey&&curKey===itemKey(it.name);
+      var dot=isValidCat(it.cat)?'<span class="cat-dot" style="background:'+catColor(it.cat)+'"></span>':'';
+      return '<button data-preset="'+esc(it.id)+'" class="'+(active?"on":"")+'">'+dot+esc(it.name)+'<span class="chip-sub">'+money(it.price)+
+        (left===null?'':' · <span class="'+stockClass(left,it)+'">'+(left<=0?"out":fmtQty(left)+" left")+'</span>')+
+        '</span></button>';}).join("")+"</div>";
+  }
   var catChips=balLabelsArr.map(function(name,idx){
     if(isCatHidden(idx)&&x.cat!==idx)return "";
     return '<button data-cat="'+idx+'" class="'+(x.cat===idx?"on":"")+'"><span class="cat-dot" style="background:'+catColor(idx)+'"></span>'+esc(name)+"</button>";}).join("");
@@ -2010,7 +2040,10 @@ function itemEditorHtml(x,i,multi,itemOpts){
     '<input id="i-name" list="item-list" autocomplete="off" value="'+esc(x.name)+'" placeholder="e.g. Lemonade, Chicken plate">'+
     '<datalist id="item-list">'+itemOpts+'</datalist></div>'+
   '<div class="cols">'+
-    '<div class="f" style="flex:0 0 72px"><div class="lab">Qty</div><input id="i-qty" type="number" inputmode="decimal" step="any" min="0" value="'+esc(x.qty)+'"></div>'+
+    '<div class="f" style="flex:0 0 106px"><div class="lab">Qty</div>'+
+      '<div class="qty-step"><button type="button" id="i-qty-dec" aria-label="Decrease quantity">−</button>'+
+      '<input id="i-qty" type="number" inputmode="decimal" step="any" min="0" value="'+esc(x.qty)+'">'+
+      '<button type="button" id="i-qty-inc" aria-label="Increase quantity">+</button></div></div>'+
     '<div class="f"><div class="lab">Your cost</div><input id="i-cost" type="number" inputmode="decimal" step="0.01" min="0" value="'+esc(x.cost)+'" placeholder="0.00"></div>'+
     '<div class="f"><div class="lab">Sell price</div><input id="i-price" type="number" inputmode="decimal" step="0.01" min="0" value="'+esc(x.price)+'" placeholder="0.00"></div>'+
   '</div>'+bkPick+
@@ -4422,45 +4455,72 @@ function renderBalanceTab(){
 var moreOpen=false; // "More options" panel on Settings
 function vBackup(){
   var sm=stockMap();
-  var items=db.items.length
-    ? '<div class="card slist">'+db.items.map(function(i){
-        if(editingItemId===i.id){
-          var opts=balLabelsArr.map(function(name,idx){
-            return '<option value="'+idx+'"'+((i.cat===idx)?" selected":"")+'>'+esc(name)+'</option>';
-          }).join("");
-          return '<div class="item-edit">'+
-          '<div class="lab">Item name</div><input id="item-edit-name" value="'+esc(i.name)+'">'+
-          '<div class="cols" style="margin-top:10px">'+
-            '<div><div class="lab">Your cost</div><input id="item-edit-cost" type="number" inputmode="decimal" step="0.01" value="'+esc(i.cost)+'"></div>'+
-            '<div><div class="lab">Sell price</div><input id="item-edit-price" type="number" inputmode="decimal" step="0.01" value="'+esc(i.price)+'"></div>'+
-          '</div>'+
-          '<div class="lab">Balance category</div>'+
-          '<select id="item-edit-cat">'+opts+'</select>'+
-          (db.bulk.length?'<div class="lab">Comes off bulk stock</div><select id="item-edit-bk">'+bulkOptsHtml(i.bk,i.w)+'</select>':'')+
-          '<div class="cols" style="margin-top:10px">'+
-            '<div><div class="lab">In stock</div><input id="item-edit-stock" type="number" inputmode="decimal" step="any" min="0" placeholder="Not counted" value="'+(i.st?esc(Math.max(0,stockLeft(i,sm))):"")+'"></div>'+
-            '<div><div class="lab">Warn me at</div><input id="item-edit-low" type="number" inputmode="decimal" step="any" min="0" placeholder="'+LOW_DEFAULT+'" value="'+(i.low!=null?esc(i.low):"")+'"></div>'+
-          '</div>'+
-          '<div class="hint-line">Fill in <b>In stock</b> and Ledger counts this item down as you sell it. Leave it empty to not count it.</div>'+
-          '<div class="btn-pair">'+
-          '<button data-item-cancel="'+esc(i.id)+'" class="btn alt">Cancel</button>'+
-          '<button data-item-save="'+esc(i.id)+'" class="btn">Save</button>'+
-          '</div>'+
-          '<button class="btn '+(confirmDel===i.id?"danger":"danger-line")+' w" style="margin-top:8px" data-rmitem="'+esc(i.id)+'">'+
-            (confirmDel===i.id?"Tap to confirm":"Remove from Quick pick")+'</button>'+
-          '</div>';
-        }
-        return '<div class="item-row"><div style="min-width:0">'+
-          '<div class="item-name">'+esc(i.name)+'</div>'+
-          '<div class="tiny">'+money(i.price)+' · cost '+money(i.cost)+
-          ' · <b class="'+(i.price-i.cost>=0?"green":"red")+'">'+money(i.price-i.cost)+' profit</b>'+
-          (i.cat!=null&&balLabelsArr[i.cat]?' · '+esc(balLabelsArr[i.cat]):'')+
-          ((i.bk&&i.w>0&&bulkById(i.bk))?' · '+wSmall(i.w)+' of '+esc(bulkName(bulkById(i.bk))):'')+
-          (i.st?' · <span class="'+stockClass(stockLeft(i,sm),i)+'">'+(stockLeft(i,sm)<=0?"out of stock":fmtQty(stockLeft(i,sm))+" in stock")+'</span>':'')+'</div></div>'+
-          '<div class="item-acts">'+
-          '<button class="mini-btn" data-edititem="'+esc(i.id)+'">Edit</button>'+
-          '</div></div>';}).join("")+'</div>'
-    : '<div class="card"><div class="tiny" style="margin:0;line-height:1.5">No Quick pick items yet. Tick "Save this item to Quick pick" when you record a sale.</div></div>';
+  var itemEditorForm=function(i,isNew){
+    var selCat=isNew?firstVisibleCat():i.cat;
+    var opts=balLabelsArr.map(function(name,idx){
+      return '<option value="'+idx+'"'+((selCat===idx)?" selected":"")+'>'+esc(name)+'</option>';
+    }).join("");
+    var saveKey=isNew?"__new__":i.id;
+    return '<div class="item-edit">'+
+      '<div class="lab">'+(isNew?"New Quick pick item":"Item name")+'</div><input id="item-edit-name" autocomplete="off" placeholder="e.g. Lemonade, Chicken plate" value="'+esc(isNew?"":i.name)+'">'+
+      '<div class="cols" style="margin-top:10px">'+
+        '<div><div class="lab">Your cost</div><input id="item-edit-cost" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" value="'+esc(isNew?"":i.cost)+'"></div>'+
+        '<div><div class="lab">Sell price</div><input id="item-edit-price" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" value="'+esc(isNew?"":i.price)+'"></div>'+
+      '</div>'+
+      '<div class="lab">Balance category</div>'+
+      '<select id="item-edit-cat">'+opts+'</select>'+
+      (db.bulk.length?'<div class="lab">Comes off bulk stock</div><select id="item-edit-bk">'+bulkOptsHtml(isNew?null:i.bk,isNew?0:i.w)+'</select>':'')+
+      '<div class="cols" style="margin-top:10px">'+
+        '<div><div class="lab">In stock</div><input id="item-edit-stock" type="number" inputmode="decimal" step="any" min="0" placeholder="Not counted" value="'+(!isNew&&i.st?esc(Math.max(0,stockLeft(i,sm))):"")+'"></div>'+
+        '<div><div class="lab">Warn me at</div><input id="item-edit-low" type="number" inputmode="decimal" step="any" min="0" placeholder="'+LOW_DEFAULT+'" value="'+(!isNew&&i.low!=null?esc(i.low):"")+'"></div>'+
+      '</div>'+
+      '<div class="hint-line">Fill in <b>In stock</b> and Ledger counts this item down as you sell it. Leave it empty to not count it.</div>'+
+      '<div class="btn-pair">'+
+      '<button data-item-cancel="'+esc(saveKey)+'" class="btn alt">Cancel</button>'+
+      '<button data-item-save="'+esc(saveKey)+'" class="btn">'+(isNew?"Add item":"Save")+'</button>'+
+      '</div>'+
+      (isNew?'':'<button class="btn '+(confirmDel===i.id?"danger":"danger-line")+' w" style="margin-top:8px" data-rmitem="'+esc(i.id)+'">'+
+        (confirmDel===i.id?"Tap to confirm":"Remove from Quick pick")+'</button>')+
+      '</div>';
+  };
+  var renderItemRow=function(i){
+    if(editingItemId===i.id)return itemEditorForm(i,false);
+    return '<div class="item-row"><div style="min-width:0">'+
+      '<div class="item-name">'+esc(i.name)+'</div>'+
+      '<div class="tiny">'+money(i.price)+' · cost '+money(i.cost)+
+      ' · <b class="'+(i.price-i.cost>=0?"green":"red")+'">'+money(i.price-i.cost)+' profit</b>'+
+      ((i.bk&&i.w>0&&bulkById(i.bk))?' · '+wSmall(i.w)+' of '+esc(bulkName(bulkById(i.bk))):'')+
+      (i.st?' · <span class="'+stockClass(stockLeft(i,sm),i)+'">'+(stockLeft(i,sm)<=0?"out of stock":fmtQty(stockLeft(i,sm))+" in stock")+'</span>':'')+'</div></div>'+
+      '<div class="item-acts">'+
+      '<button class="mini-btn" data-edititem="'+esc(i.id)+'">Edit</button>'+
+      '</div></div>';
+  };
+  var newFormHtml=editingItemId==="__new__"?itemEditorForm(null,true):"";
+  var items;
+  if(db.items.length||newFormHtml){
+    var groups=[],byCat={},uncat=[];
+    db.items.forEach(function(it){
+      if(isValidCat(it.cat)){
+        if(!byCat[it.cat])byCat[it.cat]=[];
+        byCat[it.cat].push(it);
+      }else uncat.push(it);
+    });
+    for(var ci=0;ci<catCount();ci++){
+      if(byCat[ci]&&byCat[ci].length)groups.push({idx:ci,name:balLabelsArr[ci],list:byCat[ci]});
+    }
+    if(uncat.length)groups.push({idx:null,name:"Uncategorized",list:uncat});
+    var groupedHtml=groups.map(function(g){
+      var head='<div class="item-cat-head">'+
+        (g.idx!==null?'<span class="cat-dot" style="background:'+catColor(g.idx)+'"></span>':'')+
+        '<span>'+esc(g.name)+'</span><span class="cnt">'+g.list.length+'</span></div>';
+      return head+g.list.map(renderItemRow).join("");
+    }).join("");
+    items='<div class="card slist">'+newFormHtml+groupedHtml+'</div>';
+  }else{
+    items='<div class="card"><div class="tiny" style="margin:0;line-height:1.5">No Quick pick items yet. Tap <b>Add item</b> above, or tick "Save this item to Quick pick" when you record a sale.</div></div>';
+  }
+  var qpSecHead='<div class="sec sec-row"><span>Quick pick items</span>'+
+    (editingItemId==="__new__"?'':'<button type="button" class="add-inline" id="item-add-btn">'+ICON.plus+'<span>Add item</span></button>')+'</div>';
 
   var lockSection=isPinSet()
     ?'<div class="sec">App lock</div>'+
@@ -4547,7 +4607,7 @@ function vBackup(){
     '<div class="card"><div class="set-title">'+balLabelsArr.map(esc).join(" · ")+'</div>'+
     '<div class="set-desc">'+balLabelsArr.length+(balLabelsArr.length===1?" category":" categories")+' used in Balance and when you record a sale.</div>'+
     '<button class="btn alt w" id="renameCats">Manage categories</button></div>'+
-    '<div class="sec">Quick pick items</div>'+items+
+    qpSecHead+items+
     '<div class="version">Demo data · Ledger v'+APP_VERSION+'</div>';
 
   return '<p class="intro">Everything is saved on this device only, so keep a recent backup somewhere safe.</p>'+
@@ -4567,8 +4627,8 @@ function vBackup(){
   '<div class="set-desc">'+balLabelsArr.length+(balLabelsArr.length===1?" category":" categories")+' used in Balance and when you record a sale.</div>'+
   '<button class="btn alt w" id="renameCats">Manage categories</button></div>'+
 
-  '<div class="sec">Quick pick items</div>'+
-  '<div class="tiny" style="margin:-4px 4px 10px;line-height:1.5">Shortcuts at the top of New sale. Removing one doesn\'t touch sales you\'ve already recorded.</div>'+
+  qpSecHead+
+  '<div class="tiny" style="margin:-4px 4px 10px;line-height:1.5">Shortcuts at the top of New sale, grouped by category. Removing one doesn\'t touch sales you\'ve already recorded.</div>'+
   items+
   lockSection+
   demoCard+
@@ -5995,7 +6055,7 @@ function blankForm(){
 function resetViewState(){
   editing=null;openCust=null;openSale=null;totAnchor=null;totMode="month";expShowAll=false;
   balEditingId=null;balFormOpen=false;pendingRestore=null;confirmDel=null;editingItemId=null;
-  salesSearchQ="";salesPayFilter="all";salesDateFilter="all";salesCatFilter="all";salesPeriodFilter=null;peopleQ="";balSearchQ="";salesLimit=SALES_PAGE;custShowAll={};ppSplitCust=null;
+  salesSearchQ="";salesPayFilter="all";salesDateFilter="all";salesCatFilter="all";salesPeriodFilter=null;qpCatFilter="all";peopleQ="";balSearchQ="";salesLimit=SALES_PAGE;custShowAll={};ppSplitCust=null;
 }
 function demoStart(){
   if(demo)return;
@@ -6106,6 +6166,7 @@ function maybeWhatsNew(){
   openSheet(sheetHead("New in Ledger "+APP_VERSION)+
     '<p class="sheet-lead">Your sales, people and Balance are all still here. Here\'s what changed:</p>'+
     '<ul class="wn-list">'+
+    li("Cleaner Quick pick & Qty stepper (1.9.1)","<b>New sale</b> Quick pick now filters by category with color dots and highlights the active item, tapping fills the item cleanly without auto-incrementing, and <b>Qty</b> has quick <b>− / +</b> buttons alongside direct typing. In <b>Settings</b>, Quick pick items are grouped by category and you can add new ones directly with <b>+ Add item</b>.")+
     li("Add & manage custom categories (1.9.0)","Go to <b>Settings → Manage categories</b> to add new categories (up to 16), rename them, hide ones you don't use, or remove unused ones. New categories appear automatically across New sale, Balance, Shift Close, Totals, backups and CSV exports.")+
     li("Move cash, E-Pay wallet, tap-to-+1 cart, price memory & monthly summary (1.8.0)","<b>Balance</b> adds <b>Move cash ⇄</b> to transfer between stacks and a separate <b>E-Pay wallet</b> with <b>Cash out</b> (E-Pay expenses can also deduct from it). <b>New sale</b> Quick pick now adds lines or increments Qty (+1) on tap and remembers each customer's usual price per item. <b>Totals</b> adds one-tap <b>Share summary</b> for copying, sharing, or printing/PDF.")+
     li("Per-category cashier shift close & refreshed UI (1.7.1)","<b>Close shift / Count cash</b> now counts each category's cash stack and Profit separately (with per-envelope bill counters, exact checkmarks, and individual over/short reconciliation). Plus a cleaner obsidian-glass dark theme, optional Daylight Light mode in Settings, and color-coded category indicators across Balance, Totals, and New sale.")+
@@ -6362,41 +6423,32 @@ function wire(){
         readForm();
         cur().cat=parseInt(b.dataset.cat,10);
         render();});});
+    document.querySelectorAll("[data-qpcat]").forEach(function(b){
+      b.addEventListener("click",function(){
+        readForm();
+        qpCatFilter=b.dataset.qpcat;
+        render();});});
+    var stepQty=function(delta){
+      var qi=$("i-qty");if(!qi)return;
+      var v=parseFloat(qi.value);
+      if(!isFinite(v)||v<=0)v=1;
+      var next=delta>0?Math.round((v+1)*1000)/1000:Math.max(1,Math.round((v-1)*1000)/1000);
+      qi.value=fmtQty(next);
+      readForm();liveTotals();
+      var sh=$("stock-hint");if(sh)sh.innerHTML=stockHintHtml();
+    };
+    var qd=$("i-qty-dec"),qiBtn=$("i-qty-inc");
+    if(qd)qd.addEventListener("click",function(){stepQty(-1);});
+    if(qiBtn)qiBtn.addEventListener("click",function(){stepQty(1);});
     document.querySelectorAll("[data-preset]").forEach(function(b){
       b.addEventListener("click",function(){
         readForm();
         var it=db.items.filter(function(i){return i.id===b.dataset.preset;})[0];
         if(!it)return;
-        var applyIt=function(x){
-          x.name=it.name;x.cost=String(it.cost);x.price=String(it.price);
-          x.cat=isValidCat(it.cat)?it.cat:firstVisibleCat();
-          if(it.bk&&it.w>0){x.bk=it.bk;x.w=it.w;}else{delete x.bk;delete x.w;}
-          // If a customer is already chosen and has custom price memory for this item, keep default price & show pill
-        };
-        if(!editing){
-          var existingIdx=-1,ik=itemKey(it.name);
-          for(var idx=0;idx<f.items.length;idx++){
-            if(!f.items[idx].id&&itemKey(f.items[idx].name)===ik){existingIdx=idx;break;}
-          }
-          if(existingIdx>=0){
-            var ex=f.items[existingIdx];
-            ex.qty=fmtQty((parseFloat(ex.qty)||0)+1);
-            f.act=existingIdx;
-            render();
-            toast(ex.qty+"× "+it.name,1100);
-            return;
-          }
-          if(!isBlankItem(cur())){
-            var nl=blankItem(isValidCat(it.cat)?it.cat:firstVisibleCat());
-            applyIt(nl);
-            f.items.push(nl);
-            f.act=f.items.length-1;
-            render();
-            toast("Added "+it.name,1100);
-            return;
-          }
-        }
-        applyIt(cur());
+        var x=cur();
+        x.name=it.name;x.cost=String(it.cost);x.price=String(it.price);
+        x.cat=isValidCat(it.cat)?it.cat:firstVisibleCat();
+        if(it.bk&&it.w>0){x.bk=it.bk;x.w=it.w;}else{delete x.bk;delete x.w;}
         render();
       });});
     // A size of something you buy in bulk: fills the item and takes its weight off that supply.
@@ -6543,6 +6595,12 @@ function wire(){
         if(editingItemId===id)editingItemId=null;
         confirmDel=null;saveLedger();render();toast("Removed from Quick pick");});});
 
+    var addItemBtn=$("item-add-btn");
+    if(addItemBtn)addItemBtn.addEventListener("click",function(){
+      editingItemId="__new__";confirmDel=null;render();
+      var nm=$("item-edit-name");if(nm){nm.scrollIntoView({block:"nearest"});nm.focus();}
+    });
+
     document.querySelectorAll("[data-edititem]").forEach(function(b){
       b.addEventListener("click",function(){
         editingItemId=b.dataset.edititem;confirmDel=null;render();});});
@@ -6553,8 +6611,9 @@ function wire(){
 
     document.querySelectorAll("[data-item-save]").forEach(function(b){
       b.addEventListener("click",function(){
-        var id=b.dataset.itemSave,it=itemById(id);
-        if(!it)return;
+        var id=b.dataset.itemSave,isNew=id==="__new__";
+        var it=isNew?null:itemById(id);
+        if(!isNew&&!it)return;
         var name=$("item-edit-name").value.trim();
         var cost=parseFloat($("item-edit-cost").value)||0;
         var price=parseFloat($("item-edit-price").value)||0;
@@ -6564,6 +6623,16 @@ function wire(){
         if(db.items.some(function(o){return o!==it&&itemKey(o.name)===itemKey(name);}))
           return toast("There's already a Quick pick item called "+name);
         if(sv!==""&&!(parseFloat(sv)>=0))return toast("In stock can't be negative");
+        if(isNew){
+          it=normItem({id:uid(),name:name,cost:cost,price:price,cat:cat});
+          var be0=$("item-edit-bk");
+          if(be0){var blk0=readBulkOpt(be0.value);if(blk0){it.bk=blk0.bk;it.w=blk0.w;}}
+          if(sv!=="")setStock(it,parseFloat(sv));
+          if(isFinite(lv)&&lv>=0)it.low=lv;
+          db.items.push(it);
+          editingItemId=null;saveLedger();render();toast("Added to Quick pick");
+          return;
+        }
         // Stock is counted from sales by the item's name, so a new name (or a new number) starts
         // the count again from what's typed here.
         var left=stockLeft(it),renamed=itemKey(name)!==itemKey(it.name);
@@ -6852,6 +6921,10 @@ $("renameSave").onclick=function(){
     if(salesCatFilter!=="all"){
       var fi=parseInt(salesCatFilter,10);
       salesCatFilter=oldToNew.hasOwnProperty(fi)?String(oldToNew[fi]):"all";
+    }
+    if(qpCatFilter!=="all"){
+      var qfi=parseInt(qpCatFilter,10);
+      qpCatFilter=oldToNew.hasOwnProperty(qfi)?String(oldToNew[qfi]):"all";
     }
   }
 
