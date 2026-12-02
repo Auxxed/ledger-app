@@ -198,7 +198,7 @@ nav button.on svg{background:var(--accent-bg)}
 .add-line:active{background:var(--surface-alt)}
 .lines+.add-line{margin-top:10px}
 /* Quick pick scrolls right to the edge of its box */
-.chips.qp{margin-left:-16px;margin-right:-16px;padding-left:16px;padding-right:16px}
+.chips.qp{margin-left:-17px;margin-right:-17px;padding-left:17px;padding-right:17px}
 .line.act .chips.qp{margin-left:-12px;margin-right:-12px;padding-left:12px;padding-right:12px}
 #pay-route:empty{display:none}
 #pay-route b{font-weight:700}
@@ -212,9 +212,13 @@ nav button.on svg{background:var(--accent-bg)}
   font-size:12.5px;font-weight:700;letter-spacing:0;text-transform:none;padding:8px 0;margin:-8px 0}
 .add-inline svg{width:15px;height:15px}
 .add-inline:active{transform:none;opacity:.7}
-/* categories in one row when the names fit (fitCatRow), else 2 columns (4 on wide screens) */
+/* categories in one row when the names fit (fitCatRow), else 3-col / 2-col grid */
 .chips.wrap.one-row{grid-template-columns:repeat(var(--cat-cols,4),1fr)}
 .chips.wrap.one-row button{padding:11px 4px}
+.chips.wrap.cat-compact{gap:7px}
+.chips.wrap.cat-compact button{padding:9px 7px;font-size:13px}
+.chips.wrap.cat-compact.cols-3{grid-template-columns:repeat(3,1fr)}
+.chips.wrap.cat-compact.cols-3 button{padding:9px 4px}
 /* More details: discount, date, note */
 .more-details{border-top:1px solid var(--border);margin:0 -16px;padding:0 16px}
 .md-toggle{width:100%;display:flex;align-items:center;gap:10px;padding:13px 0;background:none;border:none;color:var(--text);
@@ -731,7 +735,7 @@ nav button .stock-dot.red{background:var(--negative)}
 .limit-badge{display:inline-block;margin-left:6px;padding:2px 6px;border-radius:6px;background:var(--negative-bg);border:1px solid var(--negative-border);color:var(--negative);font-size:10.5px;font-weight:700;vertical-align:1px}
 .rename-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .rename-row input[type=text]{flex:1;min-width:0}
-.rename-show{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--text-secondary);white-space:nowrap;margin:0!important}
+.rename-show{display:flex!important;align-items:center;gap:6px;font-size:12.5px!important;font-weight:600;text-transform:none!important;letter-spacing:0!important;color:var(--text-secondary);white-space:nowrap;margin:0!important}
 .rename-show input{width:17px;height:17px;margin:0}
 .rename-rm{width:32px;height:32px;flex-shrink:0;border-radius:9px;border:1px solid var(--border-strong);background:var(--surface);color:var(--negative);display:flex;align-items:center;justify-content:center;padding:0;font-size:15px}
 .rename-rm svg{width:15px;height:15px}
@@ -812,6 +816,7 @@ nav{background:var(--nav-bg);-webkit-backdrop-filter:blur(20px);backdrop-filter:
 .recbar{background:var(--rec-bg);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 -8px 24px rgba(0,0,0,0.18)}
 html[data-theme="light"] .recbar{box-shadow:0 -4px 18px rgba(15,23,42,0.07)}
 .card{border-radius:18px;box-shadow:var(--card-shadow);padding:17px}
+.card.slist{padding:0;overflow:hidden}
 .card.hero{background:var(--hero-grad);border-color:var(--accent-border)}
 .card.bal-hero{background:var(--bal-grad);border-color:rgba(16,185,129,0.28)}
 .hero-num{font-size:38px;letter-spacing:-1.4px}
@@ -868,7 +873,8 @@ html[data-theme="light"] .tot-seg button.on{background:#fff;box-shadow:0 2px 6px
 .epay-acts{display:flex;gap:6px;flex-shrink:0}
 .move-grid{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:end;margin-top:6px}
 .move-swap{width:38px;height:44px;border-radius:11px;border:1px solid var(--border-strong);background:var(--surface-alt);color:var(--text);font-size:16px;font-weight:700;padding:0;display:flex;align-items:center;justify-content:center}
-.qp-cats{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;margin-bottom:8px;scrollbar-width:none}
+.qp-cats{display:flex;gap:6px;overflow-x:auto;padding:0 17px 2px;margin:0 -17px 8px;scrollbar-width:none}
+.line.act .qp-cats{margin-left:-12px;margin-right:-12px;padding-left:12px;padding-right:12px}
 .qp-cats::-webkit-scrollbar{display:none}
 .qp-cats button{flex-shrink:0;display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;border:1px solid var(--border);background:var(--field);color:var(--text-secondary);font-size:11.5px;font-weight:700;white-space:nowrap}
 .qp-cats button.on{color:var(--accent-hover);background:var(--accent-bg);border-color:var(--accent)}
@@ -1039,7 +1045,7 @@ var editingItemId=null;
 
 var LEDGER_EXPORT_KEY="ledger_lastexport_v1";
 
-var APP_VERSION="1.9.1";
+var APP_VERSION="1.9.2";
 var THEME_KEY="ledger_theme_v1";
 function getTheme(){try{return localStorage.getItem(THEME_KEY)==="light"?"light":"dark";}catch(e){return "dark";}}
 function setTheme(mode){
@@ -1951,26 +1957,33 @@ function quickPickOrder(){
   return db.items.map(function(it,i){return {it:it,i:i,n:cnt[String(it.name).trim().toLowerCase()]||0};})
     .sort(function(a,b){return b.n-a.n||a.i-b.i;}).map(function(x){return x.it;});
 }
-// Categories sit in one row when there are <=4 visible and their names fit, otherwise wrap in a grid.
+// Categories sit in one row when <=4 fit; with 5+ they use compact chips and try 3 columns before wrapping to 2.
 function fitCatRow(){
   var row=document.querySelector("#items-card .cat-row");
   if(!row)return;
   var n=row.children.length;
-  if(!n||n>4){row.classList.remove("one-row");row.style.removeProperty("--cat-cols");return;}
-  row.style.setProperty("--cat-cols",String(n));
-  row.classList.add("one-row");
-  // (The text is measured too: a name that's over by less than a pixel still gets "…" but
-  // doesn't show up in scrollWidth.)
-  var cut=[].some.call(row.children,function(b){
-    if(b.scrollWidth>b.clientWidth+1)return true;
-    try{
-      var r=document.createRange(),cs=getComputedStyle(b);r.selectNodeContents(b);
-      var room=b.getBoundingClientRect().width-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-
-        parseFloat(cs.borderLeftWidth)-parseFloat(cs.borderRightWidth);
-      return r.getBoundingClientRect().width>room+0.05;
-    }catch(e){return false;}
-  });
-  if(cut){row.classList.remove("one-row");row.style.removeProperty("--cat-cols");}
+  row.classList.remove("one-row","cat-compact","cols-3");
+  row.style.removeProperty("--cat-cols");
+  if(!n)return;
+  var isCut=function(){
+    return [].some.call(row.children,function(b){
+      if(b.scrollWidth>b.clientWidth+1)return true;
+      try{
+        var r=document.createRange(),cs=getComputedStyle(b);r.selectNodeContents(b);
+        var room=b.getBoundingClientRect().width-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-
+          parseFloat(cs.borderLeftWidth)-parseFloat(cs.borderRightWidth);
+        return r.getBoundingClientRect().width>room+0.05;
+      }catch(e){return false;}
+    });
+  };
+  if(n<=4){
+    row.style.setProperty("--cat-cols",String(n));
+    row.classList.add("one-row");
+    if(isCut()){row.classList.remove("one-row");row.style.removeProperty("--cat-cols");}
+  }else{
+    row.classList.add("cat-compact","cols-3");
+    if(isCut())row.classList.remove("cols-3");
+  }
 }
 // Looks up the most recent unit price a specific customer paid for a specific item.
 function custLastPrice(custName,itemName){
@@ -4598,15 +4611,19 @@ function vBackup(){
     'Your own data isn\'t touched, and nothing you do in the demo is saved.'+(isPinSet()?' Leaving the demo asks for your PIN.':'')+'</div>'+
     '<button class="btn alt w" id="demo-start">Start demo</button></div>';
 
+  var visCats=[],hidCount=0;
+  balLabelsArr.forEach(function(nm,idx){if(isCatHidden(idx))hidCount++;else visCats.push(nm);});
+  var catCard='<div class="sec">Categories</div>'+
+    '<div class="card"><div class="set-title">'+visCats.map(esc).join(" · ")+'</div>'+
+    '<div class="set-desc">'+visCats.length+' active'+(hidCount?' · '+hidCount+' hidden':'')+' — used in Balance and when you record a sale.</div>'+
+    '<button class="btn alt w" id="renameCats">Manage categories</button></div>';
+
   // In demo mode there's nothing real to back up, restore or lock.
   if(demo)return '<p class="intro">You\'re looking at made-up numbers. Backups, restore and the app lock are switched off until you leave the demo.</p>'+
     '<div class="card"><div class="set-title">Demo mode is on</div>'+
     '<div class="set-desc">Try anything you like: record sales, take payments, Reup. None of it is saved, and your own data is waiting exactly as you left it.</div>'+
     '<button class="btn w" id="demo-exit2">Exit demo</button></div>'+
-    '<div class="sec">Categories</div>'+
-    '<div class="card"><div class="set-title">'+balLabelsArr.map(esc).join(" · ")+'</div>'+
-    '<div class="set-desc">'+balLabelsArr.length+(balLabelsArr.length===1?" category":" categories")+' used in Balance and when you record a sale.</div>'+
-    '<button class="btn alt w" id="renameCats">Manage categories</button></div>'+
+    catCard+
     qpSecHead+items+
     '<div class="version">Demo data · Ledger v'+APP_VERSION+'</div>';
 
@@ -4622,10 +4639,7 @@ function vBackup(){
   '</div>'+
   restoreCard+
 
-  '<div class="sec">Categories</div>'+
-  '<div class="card"><div class="set-title">'+balLabelsArr.map(esc).join(" · ")+'</div>'+
-  '<div class="set-desc">'+balLabelsArr.length+(balLabelsArr.length===1?" category":" categories")+' used in Balance and when you record a sale.</div>'+
-  '<button class="btn alt w" id="renameCats">Manage categories</button></div>'+
+  catCard+
 
   qpSecHead+
   '<div class="tiny" style="margin:-4px 4px 10px;line-height:1.5">Shortcuts at the top of New sale, grouped by category. Removing one doesn\'t touch sales you\'ve already recorded.</div>'+
