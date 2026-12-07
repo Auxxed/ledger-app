@@ -1076,6 +1076,7 @@ var FMT_SHORT=new Intl.DateTimeFormat(undefined,{month:"short",day:"numeric"});
 var FMT_SHORT_YR=new Intl.DateTimeFormat(undefined,{month:"short",day:"numeric",year:"numeric"});
 var FMT_TIME=new Intl.DateTimeFormat([],{hour:"numeric",minute:"2-digit"});
 function $(id){ return document.getElementById(id); }
+function nullMap(){ return Object.create(null); }
 function cents(n){ if(typeof n==="boolean")return 0; n=Number(n); return isFinite(n)?Math.round(n*100)/100:0; }
 function money(n){
   n=cents(n); if(n===0)n=0; // no "-$0.00"
@@ -1176,7 +1177,7 @@ function splitCents(total,caps){
 }
 // " · +$80.00 to Category A, +$50.00 to Category B" from a list of {cat, a} cash amounts going into Balance.
 function routeNote(list){
-  var by={},order=[];
+  var by=nullMap(),order=[];
   list.forEach(function(x){
     if(!isValidCat(x.cat)||!(x.a>0))return;
     if(!(x.cat in by)){by[x.cat]=0;order.push(x.cat);}
@@ -1196,7 +1197,7 @@ function routeNote(list){
 function saleKey(s){return s.grp||s.id;}
 // Lines -> whole sales, in the order each sale first appears.
 function groupSales(list){
-  var by=Object.create(null),out=[];
+  var by=nullMap(),out=[];
   for(var idx=0;idx<list.length;idx++){
     var s=list[idx],k=saleKey(s),g=by[k];
     if(!g){g=by[k]={key:k,lines:[],rev:0,prof:0};out.push(g);}
@@ -1212,13 +1213,13 @@ function groupSales(list){
 }
 // How many sales (not item lines) are in a list.
 function countSales(list){
-  var k=Object.create(null),n=0;
+  var k=nullMap(),n=0;
   for(var i=0;i<list.length;i++){var x=saleKey(list[i]);if(!k[x]){k[x]=1;n++;}}
   return n;
 }
 // Same, for a backup file that hasn't been checked yet.
 function countRawSales(list){
-  var k=Object.create(null),n=0;
+  var k=nullMap(),n=0;
   if(!Array.isArray(list))return 0;
   for(var i=0;i<list.length;i++){
     var s=list[i],x=(s&&typeof s==="object"&&(s.grp||s.id))||("#"+i);
@@ -2004,7 +2005,7 @@ function moreSummary(){
 // Today's sales don't count yet, so the order doesn't shift around while you're working.
 function quickPickOrder(){
   var now=new Date(),start=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime(),from=start-30*86400000;
-  var cnt={};
+  var cnt=nullMap();
   db.sales.forEach(function(s){
     var t=new Date(s.date).getTime();
     if(!(t>=from&&t<start))return;
@@ -2162,7 +2163,7 @@ function discHintHtml(t){
 // Several items: where the money goes, per category (shown under Paid with).
 function payRouteHtml(){
   if(f.pay==="epay")return "";
-  var by={},order=[],fs=formSale();
+  var by=nullMap(),order=[],fs=formSale();
   var L=fs.list.filter(function(o){return !isBlankItem(o.x);});
   var amts=L.map(function(o){return o.rev;}); // after any discount
   if(f.pay==="split"){ // only the cash part, shared out across the items
@@ -2571,14 +2572,14 @@ function record(){
     var before=old.map(function(s){return {i:db.sales.indexOf(s),s:JSON.parse(JSON.stringify(s))};})
       .sort(function(a,b){return a.i-b.i;});
     // An item someone has already paid part of can't be taken out of the sale.
-    var kept={};list.forEach(function(o){if(o.x.id)kept[o.x.id]=1;});
+    var kept=nullMap();list.forEach(function(o){if(o.x.id)kept[o.x.id]=1;});
     for(var r=0;r<before.length;r++){
       var pb=before[r].s,paidB=partSum(pb);
       if(paidB>0&&!kept[pb.id])return toast(money(paidB)+" has been paid toward "+pb.name+", so it can't be removed");
     }
     var at=before[0].i;
     var base=JSON.parse(JSON.stringify(old[0])); // the sale's shared details as they were
-    var prevById={};before.forEach(function(b){prevById[b.s.id]=b.s;});
+    var prevById=nullMap();before.forEach(function(b){prevById[b.s.id]=b.s;});
     var newDate=(f.date&&f.date!==localISODate(new Date(base.date)))?(pickedDate||new Date()).toISOString():base.date;
     var egrp=multi?(base.grp||base.id):base.grp;
     var elines=list.map(function(o,k){
@@ -3043,7 +3044,7 @@ function renderSalesList(){
   var list=$("sales-list");
   if(!list)return;
   // A sale shows (with all its items) when any of its items matches.
-  var hit={};
+  var hit=nullMap();
   db.sales.forEach(function(s){if(matchesSalesSearch(s,q)&&matchesPayFilter(s)&&matchesDateFilter(s)&&matchesCatFilter(s))hit[saleKey(s)]=1;});
   var filtered=db.sales.filter(function(s){return hit[saleKey(s)]===1;});
   var narrowed=!!q||salesPayFilter!=="all"||salesDateFilter!=="all"||salesCatFilter!=="all"||!!salesPeriodFilter;
@@ -3096,7 +3097,7 @@ function custKey(c){return String(c||"").trim().replace(/\s+/g," ").toLowerCase(
 function isUnpaidSale(s){return s.pay==="debt"&&!s.paid;}
 // Newest first; the most recent spelling of a name is the one shown.
 function customers(){
-  var by={},order=[];
+  var by=nullMap(),order=[];
   db.sales.slice().sort(function(a,b){return new Date(b.date)-new Date(a.date);}).forEach(function(s){
     var k=custKey(s.cust);if(!k)return;
     if(!by[k]){by[k]={name:s.cust.trim().replace(/\s+/g," "),rows:[]};order.push(k);}
@@ -3159,7 +3160,7 @@ function vOwed(){
     '<div id="people-list"></div>';
 }
 
-var custShowAll={};      // customers whose whole paid history is shown
+var custShowAll=nullMap();      // customers whose whole paid history is shown
 var ppSplitCust=null;    // customer key whose split-payment settlement box is open
 var PEOPLE_HISTORY=8;    // paid sales shown per customer before "Show all"
 function renderPeopleList(){
@@ -3167,7 +3168,7 @@ function renderPeopleList(){
   var inp=$("people-search");if(inp)peopleQ=inp.value;
   var q=custKey(peopleQ);
   var cl=customers(),by=cl.by;
-  var stats={};
+  var stats=nullMap();
   cl.order.forEach(function(k){
     var rows=by[k].rows;
     var unRows=rows.filter(isUnpaidSale);
@@ -3347,7 +3348,7 @@ function inflowList(list){
 }
 // keep(sale): only count these sales (e.g. one category).
 function sumFlows(flows,from,to,keep){
-  var o={cash:{rev:0,prof:0,n:0},epay:{rev:0,prof:0,n:0},closedRev:0},seen={};
+  var o={cash:{rev:0,prof:0,n:0},epay:{rev:0,prof:0,n:0},closedRev:0},seen=nullMap();
   flows.forEach(function(x){
     if(!(x.t>=from&&x.t<to)||(keep&&!keep(x.s)))return;
     var b=o[x.m];if(!b)return;
@@ -3574,7 +3575,7 @@ function vTotals(){
     '</div>';
 
   /* ---- top items (everything sold in the period, paid or not) ---- */
-  var itemsBy={};
+  var itemsBy=nullMap();
   rows.forEach(function(s){var k=(s.name||"").trim().toLowerCase();if(!k)return;
     var o=itemsBy[k]||(itemsBy[k]={name:s.name.trim(),q:0,rev:0,prof:0});
     o.q+=num(s.qty);o.rev+=s.rev;o.prof+=s.prof;});
@@ -3589,9 +3590,9 @@ function vTotals(){
     rankRows(top,function(o){return fmtQty(o.q)+' sold';})+'</div>':'';
 
   /* ---- top customers (same sales, by who bought) ---- */
-  var custBy={};
+  var custBy=nullMap();
   rows.forEach(function(s){var k=custKey(s.cust);if(!k)return;
-    var o=custBy[k]||(custBy[k]={name:s.cust.trim().replace(/\s+/g," "),rev:0,prof:0,n:0,keys:{}});
+    var o=custBy[k]||(custBy[k]={name:s.cust.trim().replace(/\s+/g," "),rev:0,prof:0,n:0,keys:nullMap()});
     o.rev+=s.rev;o.prof+=s.prof;
     var sk=saleKey(s);if(!o.keys[sk]){o.keys[sk]=1;o.n++;}});
   var topC=Object.keys(custBy).map(function(k){return custBy[k];})
@@ -3615,7 +3616,7 @@ function vTotals(){
     '</div>';
 
   /* ---- other weeks / months / years: tap to jump ---- */
-  var by={};
+  var by=nullMap();
   F.forEach(function(x){var k=periodStart(totMode,x.t);by[k]=(by[k]||0)+x.a;});
   var keys=Object.keys(by).map(Number).filter(function(k){return k!==P.from&&k<=nowT&&by[k]>0;})
     .sort(function(a,b){return b-a;});
@@ -3670,7 +3671,7 @@ function buildPeriodSummaryText(){
     if(isCatHidden(i)&&!(rev>0)&&!(u>0))return;
     lines.push("  "+nm+": "+money(rev)+" (Cash "+money(d.cash.rev)+", E-Pay "+money(d.epay.rev)+", Profit "+money(prof)+(u>0?", Unpaid "+money(u):"")+")");
   });
-  var byIt={};
+  var byIt=nullMap();
   rows.forEach(function(s){var k=(s.name||"").trim().toLowerCase();if(!k)return;
     var o=byIt[k]||(byIt[k]={name:s.name.trim(),q:0,rev:0});o.q+=num(s.qty);o.rev+=s.rev;});
   var top=Object.keys(byIt).map(function(k){return byIt[k];}).sort(function(a,b){return b.rev-a.rev;}).slice(0,5);
@@ -3887,7 +3888,7 @@ var cashLogOpen=false;
 function todayCashEvents(){
   var todayStr=localISODate(),ev=[];
   var d0=dayStart(new Date()).getTime(),d1=d0+DAY_MS;
-  var grouped={};
+  var grouped=nullMap();
   db.sales.forEach(function(s){
     partsOf(s).forEach(function(p){
       if(p.m!=="cash")return;
@@ -4986,7 +4987,7 @@ function doBalImport(text){
     var keys=[];
     for(var ki=0;ki<targetCount;ki++)keys.push(catKey(ki));
     var keyOf=function(x){return [x.d].concat(keys.map(function(k){return cents(bn(x[k]));}),[cents(bn(x.cash)),(x.n||"")]).join("|");};
-    var existingKeys=Object.create(null);
+    var existingKeys=nullMap();
     balData.forEach(function(x){existingKeys[keyOf(x)]=true;});
     var newEntries=[],skippedDup=0,skippedBadDate=0;
     for(var i=1;i<lines.length;i++){
@@ -5089,7 +5090,7 @@ function normShrink(x){
 }
 // Notes & optional tab limits kept about customers: {"john smith": {note: "...", limit: 200}}
 function normPeople(p){
-  var out={};
+  var out=nullMap();
   if(p&&typeof p==="object"&&!Array.isArray(p))Object.keys(p).forEach(function(k){
     var v=p[k],key=custKey(k);
     if(!key||!v||typeof v!=="object")return;
@@ -5161,7 +5162,7 @@ function itemById(id){for(var i=0;i<db.items.length;i++)if(db.items[i].id===id)r
 function lowAt(it){return it.low!=null?it.low:LOW_DEFAULT;}
 // Units sold of every tracked item since its count was last set. One pass over the sales.
 function stockMap(){
-  var map={},any=false;
+  var map=nullMap(),any=false;
   db.items.forEach(function(it){
     if(!it.st)return;
     map[itemKey(it.name)]={it:it,from:new Date(it.st.since).getTime(),sold:0};any=true;
@@ -5460,7 +5461,7 @@ function bulkCpg(b){return num(b.cost)/UG[b.u];} // your cost per gram
 function bulkLowAt(b){return b.low!=null?b.low:BULK_LOW[b.u];}
 // Grams sold from every supply since its weight was last counted. One pass over the sales.
 function bulkMap(){
-  var map={};
+  var map=nullMap();
   if(!db.bulk.length)return map;
   db.bulk.forEach(function(b){map[b.id]={b:b,from:new Date(b.st.since).getTime(),sold:0};});
   db.sales.forEach(function(s){
@@ -5733,7 +5734,7 @@ function openBulkRestock(id){
 function openExpenseSheet(id){
   var x=null,i;
   if(id){for(i=0;i<db.exp.length;i++)if(db.exp[i].id===id)x=db.exp[i];if(!x)return;}
-  var m=x?x.m:"cash",recent=[],seen={};
+  var m=x?x.m:"cash",recent=[],seen=nullMap();
   var profNow=balProfit();
   db.exp.slice().sort(function(a,b){return new Date(b.date)-new Date(a.date);}).forEach(function(e){
     var w=e.what.trim(),k=w.toLowerCase();
@@ -6126,7 +6127,7 @@ function blankForm(){
 function resetViewState(){
   editing=null;openCust=null;openSale=null;totAnchor=null;totMode="month";expShowAll=false;
   balEditingId=null;balFormOpen=false;pendingRestore=null;confirmDel=null;editingItemId=null;
-  salesSearchQ="";salesPayFilter="all";salesDateFilter="all";salesCatFilter="all";salesPeriodFilter=null;qpCatFilter="all";peopleQ="";balSearchQ="";salesLimit=SALES_PAGE;custShowAll={};ppSplitCust=null;
+  salesSearchQ="";salesPayFilter="all";salesDateFilter="all";salesCatFilter="all";salesPeriodFilter=null;qpCatFilter="all";peopleQ="";balSearchQ="";salesLimit=SALES_PAGE;custShowAll=nullMap();ppSplitCust=null;
 }
 function demoStart(){
   if(demo)return;

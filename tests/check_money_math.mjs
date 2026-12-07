@@ -137,7 +137,7 @@ test("runtime invariant: accounting & normalizers reject Infinity, NaN, and bool
   assert.equal(L.normShrink({ name: "Widget", qty: true }), null)
 
   const people = L.normPeople({ Alice: { limit: true }, Bob: { limit: Infinity } })
-  assert.deepEqual(people, {})
+  assert.deepEqual(Object.keys(people), [])
 
   const bulk = L.normBulk({ id: "b1", u: "g", st: { g: true, since: "2026-01-01T00:00:00.000Z" }, low: true })
   assert.equal(bulk.st.g, 0)

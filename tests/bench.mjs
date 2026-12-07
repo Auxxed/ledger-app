@@ -53,6 +53,7 @@ export function loadLedgerApp() {
       cents, money, bn, bmoney, num, normSale, normBal, normItem, normShrink, normPeople, normBase, normBulk,
       partSum, owedOf, moneyIn, splitCents, inflowList, sumFlows,
       groupSales, countSales, countRawSales, csvCell, unCsvCell, parseCSV, isValidYMD, prettyDay, shortDate, timeOf, doBalImport,
+      customers, quickPickOrder, stockMap, stockLeft, bulkMap,
       balCurrent, balBreakdown, epayWalletCurrent, balNewestFirst, invOf, totalOf,
       catKeys, catKey, catKeyIndex, parseCat, normHidden
     };
