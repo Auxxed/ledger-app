@@ -50,7 +50,8 @@ export function loadLedgerApp() {
       db, get balData(){ return balData }, set balData(v){ balData = v },
       get balBase(){ return balBase }, set balBase(v){ balBase = v },
       get balLabelsArr(){ return balLabelsArr }, set balLabelsArr(v){ balLabelsArr = v },
-      cents, money, bn, bmoney, num, normSale, partSum, owedOf, moneyIn, splitCents,
+      cents, money, bn, bmoney, num, normSale, normBal, normItem, normShrink, normPeople, normBase, normBulk,
+      partSum, owedOf, moneyIn, splitCents, inflowList, sumFlows,
       groupSales, countSales, countRawSales, csvCell, parseCSV, prettyDay, shortDate, timeOf,
       balCurrent, balBreakdown, epayWalletCurrent, balNewestFirst, invOf, totalOf,
       catKeys, catKey, catKeyIndex, parseCat, normHidden

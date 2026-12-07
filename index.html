@@ -1076,7 +1076,7 @@ var FMT_SHORT=new Intl.DateTimeFormat(undefined,{month:"short",day:"numeric"});
 var FMT_SHORT_YR=new Intl.DateTimeFormat(undefined,{month:"short",day:"numeric",year:"numeric"});
 var FMT_TIME=new Intl.DateTimeFormat([],{hour:"numeric",minute:"2-digit"});
 function $(id){ return document.getElementById(id); }
-function cents(n){ n=Number(n); return isFinite(n)?Math.round(n*100)/100:0; }
+function cents(n){ if(typeof n==="boolean")return 0; n=Number(n); return isFinite(n)?Math.round(n*100)/100:0; }
 function money(n){
   n=cents(n); if(n===0)n=0; // no "-$0.00"
   return (n<0?"-$":"$")+MONEY_FMT.format(Math.abs(n));
@@ -1151,18 +1151,19 @@ function storeReplacer(k,v){
 function partsOf(s){return s.pp||[];}
 function partSum(s,m){return partsOf(s).reduce(function(a,p){return (!m||p.m===m)?a+p.a:a;},0);}
 // What's still owed on a line (0 unless it's Unpaid).
-function owedOf(s){return isUnpaidSale(s)?cents(Math.max(0,(Number(s.rev)||0)-partSum(s))):0;}
+function owedOf(s){return isUnpaidSale(s)?cents(Math.max(0,num(s.rev)-partSum(s))):0;}
 // Money that has come in for a line by method ("cash" / "epay"): part payments plus the rest once it's paid.
 function moneyIn(s,m){
   var v=partSum(s,m);
-  if(s.pay===m)v+=(Number(s.rev)||0)-partSum(s);
+  if(s.pay===m)v+=num(s.rev)-partSum(s);
   return cents(v);
 }
 // Splits an amount into cents across items in proportion to caps (never more than an item's cap).
 // The parts always add up to exactly the amount.
 function splitCents(total,caps){
-  var c=isFinite(Number(total))?Math.max(0,Math.round(Number(total)*100)):0;
-  var capC=caps.map(function(x){var n=Number(x);return isFinite(n)?Math.max(0,Math.round(n*100)):0;});
+  var c=Math.round(bn(total)*100);
+  if(!isFinite(c))c=0;
+  var capC=caps.map(function(x){var n=Math.round(bn(x)*100);return isFinite(n)?n:0;});
   var W=capC.reduce(function(a,x){return a+x;},0);
   if(c>W)c=W;
   var out=capC.map(function(x){return W?Math.floor(c*x/W):0;});
@@ -1240,7 +1241,7 @@ function balNote(lines){
     lines.forEach(function(s){if(isValidCat(s.cat)&&cs.indexOf(s.cat)===-1)cs.push(s.cat);});
     return cs.length?" · tracks in "+cs.map(function(c){return balLabelsArr[c];}).join(", ")+" once paid":"";
   }
-  return routeNote(lines.map(function(s){return {cat:s.cat,a:(Number(s.rev)||0)-partSum(s)};}));
+  return routeNote(lines.map(function(s){return {cat:s.cat,a:num(s.rev)-partSum(s)};}));
 }
 // The category a sale line counts in (older sales stored it differently).
 function saleCat(s){
@@ -1254,10 +1255,11 @@ function normItem(i){
   i.id=String(i.id||uid()); i.name=String(i.name); i.cost=num(i.cost); i.price=num(i.price);
   if(i.cat!=null){var c=parseCat(i.cat);i.cat=c>=0?c:0;}
   // st = stock: {n: how many there were, since: when that was counted}. low = warn at this many.
-  if(i.st&&typeof i.st==="object"&&isFinite(Number(i.st.n))&&!isNaN(new Date(i.st.since).getTime()))
-    i.st={n:Number(i.st.n),since:String(i.st.since)};
+  var stN=i.st&&typeof i.st==="object"?_optNum(i.st.n):null;
+  if(stN!==null&&!isNaN(new Date(i.st.since).getTime()))
+    i.st={n:stN,since:String(i.st.since)};
   else delete i.st;
-  if(i.low!=null){var lw=Number(i.low);if(isFinite(lw)&&lw>=0)i.low=lw;else delete i.low;}
+  if(i.low!=null){var lw=_optNum(i.low);if(lw!==null&&lw>=0)i.low=lw;else delete i.low;}
   // bk + w = selling one takes this many grams off that bulk stock
   if(i.bk!=null&&i.bk!==""&&num(i.w)>0){i.bk=String(i.bk);i.w=num(i.w);}else{delete i.bk;delete i.w;}
   return i;
@@ -1482,7 +1484,7 @@ function normBal(e,i){
   e.id=String(e.id||("e"+(i||0)+uid()));
   e.d=String(e.d==null?"":e.d);
   e.n=String(e.n==null?"":e.n);
-  catKeys().concat(["cash"]).forEach(function(k){var x=Number(e[k]);e[k]=isFinite(x)?x:0;});
+  catKeys().concat(["cash"]).forEach(function(k){e[k]=cents(bn(e[k]));});
   return e;
 }
 
@@ -1616,7 +1618,7 @@ function firstVisibleCat(){for(var i=0;i<catCount();i++)if(!isCatHidden(i))retur
 function invOf(e){return catKeys().reduce(function(sum,k){return sum+bn(e[k]);},0);}
 function totalOf(e){return invOf(e)+bn(e.cash);}
 
-function getBalExportCount(){ return Number(localStorage.getItem(BAL_EXPORT_KEY))||0; }
+function getBalExportCount(){ return num(localStorage.getItem(BAL_EXPORT_KEY)); }
 function setBalExportCount(count){ if(demo)return; try{localStorage.setItem(BAL_EXPORT_KEY,String(count));}catch(e){} }
 
 /* ============================================================
@@ -1707,7 +1709,7 @@ function epayWalletCurrent(){
       for(var j=0;j<pp.length;j++){var p=pp[j];if(p.m==="epay"&&_parseTs(p.t)>from)add+=p.a;}
     }
     if(s.pay==="epay"&&s.paid){
-      if(_parseTs(s.paidAt||s.date)>from)add+=(Number(s.rev)||0)-partSum(s);
+      if(_parseTs(s.paidAt||s.date)>from)add+=num(s.rev)-partSum(s);
     }
   }
   for(var k=0;k<db.exp.length;k++){
@@ -1745,7 +1747,7 @@ function eachCashIn(i,from,fn){
       for(var j=0;j<pp.length;j++){var p=pp[j];if(p.m==="cash"&&_parseTs(p.bt||p.t)>from)fn(s,p.a);}
     }
     if(s.pay!=="cash")continue;
-    if(_parseTs(s.balAt||s.date)>from)fn(s,(Number(s.rev)||0)-partSum(s));
+    if(_parseTs(s.balAt||s.date)>from)fn(s,num(s.rev)-partSum(s));
   }
 }
 function balCurrent(){
@@ -1769,11 +1771,11 @@ function balCurrent(){
       }
     }
     if(s.pay==="cash"&&_parseTs(s.balAt||s.date)>from){
-      adds[ci]+=(Number(s.rev)||0)-pSum;
+      adds[ci]+=num(s.rev)-pSum;
     }
   }
   var cur={};
-  for(var k=0;k<n;k++)cur[keys[k]]=Math.round((amts[k]+adds[k])*100)/100;
+  for(var k=0;k<n;k++)cur[keys[k]]=cents(amts[k]+adds[k]);
   return cur;
 }
 // What's in category i: the starting amount, cash from sales since then, and how much of that
@@ -1783,8 +1785,8 @@ function balBreakdown(i){
   var from=_parseTs(b.since),sales=0,cost=0;
   eachCashIn(i,from,function(s,a){
     sales+=a;
-    var r=Number(s.rev)||0;
-    if(r>0)cost+=a*((Number(s.cost)||0)*(Number(s.qty)||0))/r; // the cost inside each dollar of this sale
+    var r=num(s.rev);
+    if(r>0)cost+=a*(num(s.cost)*num(s.qty))/r; // the cost inside each dollar of this sale
   });
   sales=cents(sales);cost=cents(cost);
   return {start:bn(b.amt),sales:sales,cost:cost,profit:cents(sales-cost),total:cents(bn(b.amt)+sales)};
@@ -1810,7 +1812,7 @@ function balSync(){
 function balLegacyAdjust(fieldKey,delta){
   if(!fieldKey||!delta)return;
   var e=balGetOrCreateEntry(localISODate());
-  e[fieldKey]=Math.max(0,(Number(e[fieldKey])||0)+delta);
+  e[fieldKey]=cents(Math.max(0,num(e[fieldKey])+num(delta)));
   saveBal();
 }
 // Re-up: this category goes to $0 now and starts compounding again.
@@ -2038,7 +2040,7 @@ function custLastPrice(custName,itemName){
   var best=null,bestT=-Infinity;
   db.sales.forEach(function(s){
     if(custKey(s.cust)!==ck||itemKey(s.name)!==ik)return;
-    var p=Number(s.price);if(!(p>0))return;
+    var p=num(s.price);if(!(p>0))return;
     var t=new Date(s.date).getTime();
     if(t>bestT){bestT=t;best={price:cents(p),date:s.date,cust:s.cust.trim()};}
   });
@@ -2066,7 +2068,7 @@ function itemEditorHtml(x,i,multi,itemOpts){
       if(isValidCat(it.cat)&&!usedMap[it.cat]){usedMap[it.cat]=1;usedCats.push(it.cat);}
     });
     usedCats.sort(function(a,b){return a-b;});
-    if(qpCatFilter!=="all"&&usedCats.indexOf(Number(qpCatFilter))===-1)qpCatFilter="all";
+    if(qpCatFilter!=="all"&&usedCats.indexOf(parseInt(qpCatFilter,10))===-1)qpCatFilter="all";
     var filterBar=usedCats.length>1
       ?'<div class="qp-cats">'+
         '<button type="button" data-qpcat="all" class="'+(qpCatFilter==="all"?"on":"")+'">All</button>'+
@@ -2075,7 +2077,7 @@ function itemEditorHtml(x,i,multi,itemOpts){
             '<span class="cat-dot" style="background:'+catColor(ci)+'"></span>'+esc(balLabelsArr[ci])+'</button>';
         }).join("")+'</div>'
       :"";
-    var shown=qpCatFilter==="all"?ordered:ordered.filter(function(it){return it.cat===Number(qpCatFilter);});
+    var shown=qpCatFilter==="all"?ordered:ordered.filter(function(it){return it.cat===parseInt(qpCatFilter,10);});
     var curKey=itemKey(x.name);
     chips='<div class="lab">Quick pick</div>'+filterBar+'<div class="chips qp">'+shown.map(function(it){
       var left=stockLeft(it,sm),active=!!curKey&&curKey===itemKey(it.name);
@@ -2302,7 +2304,7 @@ function loadPinWait(){
   var p=null;
   try{p=JSON.parse(localStorage.getItem(PIN_WAIT_KEY)||"null");}catch(e){}
   if(!p||typeof p!=="object")return;
-  var cap=Date.now()+PIN_WAIT_MAX,u=Number(p.u)||0;
+  var cap=Date.now()+PIN_WAIT_MAX,u=num(p.u);
   pinFails=Math.max(pinFails,parseInt(p.f,10)||0);
   pinWaitUntil=Math.min(Math.max(pinWaitUntil,u),cap);
   if(u>cap)savePinWait(); // e.g. set while the clock was wrong: store the capped wait so it really ends
@@ -2629,14 +2631,14 @@ function record(){
   Object.keys(bulkNow).forEach(function(k){
     var a=bulkNow[k],b=bulkWas[k];
     if(lowMsg||!b||a.sold===b.sold)return;
-    var was=r2(a.b.st.g-b.sold),is=r2(a.b.st.g-a.sold),lw=bulkLowAt(a.b);
+    var was=cents(a.b.st.g-b.sold),is=cents(a.b.st.g-a.sold),lw=bulkLowAt(a.b);
     if(was>0&&is<=0)lowMsg="That was the last of the "+bulkName(a.b)+" by Ledger's count";
     else if(was>lw&&is<=lw)lowMsg=bulkName(a.b)+" is running low: "+wMain(is,a.b)+" left";
   });
   Object.keys(stockNow).forEach(function(k){
     var a=stockNow[k],b=stockWas[k];
     if(lowMsg||!b||a.sold===b.sold)return;
-    var was=a.it.st.n-b.sold,is=Math.round((a.it.st.n-a.sold)*100)/100;
+    var was=a.it.st.n-b.sold,is=cents(a.it.st.n-a.sold);
     if(was>0&&is<=0)lowMsg="That was the last "+a.it.name+" by Ledger's count";
     else if(was>lowAt(a.it)&&is<=lowAt(a.it))lowMsg=a.it.name+" is running low: "+fmtQty(is)+" left";
   });
@@ -2735,8 +2737,8 @@ var openSale=null;        // id of the expanded row in the Sales list
 var SALES_PAGE=150;       // rows drawn at a time; "Show more" adds another page
 var salesLimit=SALES_PAGE;
 
-function fmtQty(q){return String(Math.round(Number(q)*100)/100);}
-function qtyName(s){return (Number(s.qty)!==1?fmtQty(s.qty)+"× ":"")+esc(s.name);}
+function fmtQty(q){return String(cents(q));}
+function qtyName(s){return (num(s.qty)!==1?fmtQty(s.qty)+"× ":"")+esc(s.name);}
 // Paid in full when it was sold, part cash and part E-Pay.
 function isSplitPaid(s){return !!s.sp&&s.pay==="epay"&&!!s.paid&&partSum(s,"cash")>0;}
 function payLabelHtml(s){
@@ -2865,7 +2867,7 @@ function deleteSale(key){
   if(openSale===key)openSale=null;
   saveLedger();render();
   var s=hits[0].s;
-  offerUndo((hits.length>1?"Sale of "+hits.length+" items":(Number(s.qty)!==1?fmtQty(s.qty)+"× ":"")+s.name)+" deleted.",function(){
+  offerUndo((hits.length>1?"Sale of "+hits.length+" items":(num(s.qty)!==1?fmtQty(s.qty)+"× ":"")+s.name)+" deleted.",function(){
     hits.forEach(function(h){db.sales.splice(Math.min(h.i,db.sales.length),0,h.s);});saveLedger();});
 }
 // Marks one sale (data-settle) or all of a customer's unpaid sales (data-settle-all) as paid.
@@ -2973,7 +2975,7 @@ function matchesSalesSearch(s,q){
     (s.note||"").toLowerCase().indexOf(q)!==-1||
     (s.cat!=null&&balLabelsArr[s.cat]?balLabelsArr[s.cat]:"").toLowerCase().indexOf(q)!==-1;
 }
-function getLedgerExportCount(){ return Number(localStorage.getItem(LEDGER_EXPORT_KEY))||0; }
+function getLedgerExportCount(){ return num(localStorage.getItem(LEDGER_EXPORT_KEY)); }
 function setLedgerExportCount(count){ if(demo)return; try{localStorage.setItem(LEDGER_EXPORT_KEY,String(count));}catch(e){} }
 
 var salesPayFilter="all";
@@ -3098,7 +3100,7 @@ function custHint(name){
   // Leaves out the sale being edited, so it doesn't count itself.
   var un=db.sales.filter(function(s){return isUnpaidSale(s)&&custKey(s.cust)===k&&saleKey(s)!==editing;});
   var tot=cents(un.reduce(function(a,s){return a+owedOf(s);},0)),n=countSales(un);
-  var lim=db.people[k]&&db.people[k].limit?Number(db.people[k].limit):0;
+  var lim=db.people[k]&&db.people[k].limit?num(db.people[k].limit):0;
   var addUnpaid=0;
   if(tab==="new"){
     var ft=formTotals();
@@ -3264,7 +3266,7 @@ function wirePeople(){
     var b;
     if((b=ev.target.closest("[data-settle],[data-settle-all]"))){ev.stopPropagation();settleFromButton(b);return;}
     if((b=ev.target.closest("[data-pp-split-toggle]"))){ppSplitCust=ppSplitCust===b.dataset.ppSplitToggle?null:b.dataset.ppSplitToggle;renderPeopleList();return;}
-    if((b=ev.target.closest("[data-pp-split-fill]"))){var sc=$("pp-sc"),se=$("pp-se"),ow=Number(b.dataset.ppSplitFill)||0,cVal=Math.max(0,cents(parseFloat(sc?sc.value:"")||0));if(se){se.value=cents(Math.max(0,ow-cVal)).toFixed(2);se.focus();}return;}
+    if((b=ev.target.closest("[data-pp-split-fill]"))){var sc=$("pp-sc"),se=$("pp-se"),ow=num(b.dataset.ppSplitFill),cVal=Math.max(0,cents(parseFloat(sc?sc.value:"")||0));if(se){se.value=cents(Math.max(0,ow-cVal)).toFixed(2);se.focus();}return;}
     if((b=ev.target.closest("[data-pp-split-go]"))){var sc2=$("pp-sc"),se2=$("pp-se");recordSplitPayment(b.dataset.ppSplitGo,sc2?sc2.value:"",se2?se2.value:"");return;}
     if((b=ev.target.closest("[data-pp-full]"))){var pa=$("pp-amt");if(pa){pa.value=b.dataset.ppFull;pa.focus();}return;}
     if((b=ev.target.closest("[data-pp]"))){var pa=$("pp-amt");recordPayment(b.dataset.pp,b.dataset.method,pa?pa.value:"");return;}
@@ -3313,7 +3315,7 @@ function closeTime(s){
 // closes = this is the payment that finished the line off. A $0 line (a giveaway) still "closes",
 // carrying its whole loss, so what it cost you isn't dropped from Totals.
 function eachInflow(s,fn){
-  var rev=Number(s.rev)||0,prof=Number(s.prof)||0,paid=0;
+  var rev=num(s.rev),prof=num(s.prof),paid=0;
   partsOf(s).forEach(function(p){
     paid+=p.a;
     fn(new Date(p.t).getTime(),p.m,p.a,rev?prof*p.a/rev:0,false);
@@ -3342,7 +3344,7 @@ function sumFlows(flows,from,to,keep){
     var b=o[x.m];if(!b)return;
     b.rev+=x.a;b.prof+=x.p;
     if(x.closes){
-      o.closedRev+=Number(x.s.rev)||0;
+      o.closedRev+=num(x.s.rev);
       var k=saleKey(x.s);if(!seen[k]){seen[k]=1;b.n++;}
     }
   });
@@ -3566,7 +3568,7 @@ function vTotals(){
   var itemsBy={};
   rows.forEach(function(s){var k=(s.name||"").trim().toLowerCase();if(!k)return;
     var o=itemsBy[k]||(itemsBy[k]={name:s.name.trim(),q:0,rev:0,prof:0});
-    o.q+=Number(s.qty)||0;o.rev+=s.rev;o.prof+=s.prof;});
+    o.q+=num(s.qty);o.rev+=s.rev;o.prof+=s.prof;});
   var top=Object.keys(itemsBy).map(function(k){return itemsBy[k];})
     .sort(function(a,b){return b.rev-a.rev;}).slice(0,5);
   var rankRows=function(list,sub){
@@ -3575,7 +3577,7 @@ function vTotals(){
       '<div class="top-val">'+money(o.rev)+'<div class="tiny '+(o.prof>=0?"green":"red")+'" style="font-weight:700">'+money(o.prof)+' profit</div></div></div>';}).join("");};
   var topCard=top.length>1?'<div class="card"><div class="card-head" style="margin-bottom:6px"><div class="lab">Top items</div>'+
     '<div class="tiny">by sales, incl. unpaid</div></div>'+
-    rankRows(top,function(o){return (Math.round(o.q*100)/100)+' sold';})+'</div>':'';
+    rankRows(top,function(o){return fmtQty(o.q)+' sold';})+'</div>':'';
 
   /* ---- top customers (same sales, by who bought) ---- */
   var custBy={};
@@ -3661,7 +3663,7 @@ function buildPeriodSummaryText(){
   });
   var byIt={};
   rows.forEach(function(s){var k=(s.name||"").trim().toLowerCase();if(!k)return;
-    var o=byIt[k]||(byIt[k]={name:s.name.trim(),q:0,rev:0});o.q+=Number(s.qty)||0;o.rev+=s.rev;});
+    var o=byIt[k]||(byIt[k]={name:s.name.trim(),q:0,rev:0});o.q+=num(s.qty);o.rev+=s.rev;});
   var top=Object.keys(byIt).map(function(k){return byIt[k];}).sort(function(a,b){return b.rev-a.rev;}).slice(0,5);
   if(top.length){
     lines.push("","TOP ITEMS");
@@ -3698,7 +3700,7 @@ function niceCeil(v){
 }
 function shortMoney(v){
   if(v>=1000)return "$"+(Math.round(v/100)/10).toLocaleString("en-US")+"K";
-  return "$"+(Math.round(v*100)/100).toLocaleString("en-US");
+  return "$"+cents(v).toLocaleString("en-US");
 }
 function dayLabel(i){var st=dailyState;return st&&st.cols[i]?st.cols[i].label:"";}
 function dailyReadout(i){
@@ -3886,7 +3888,7 @@ function todayCashEvents(){
       }
     });
     if(s.pay==="cash"){
-      var amt=cents((Number(s.rev)||0)-partSum(s));
+      var amt=cents(num(s.rev)-partSum(s));
       var t=new Date(s.balAt||s.date).getTime();
       if(amt>0&&t>=d0&&t<d1){
         var k=saleKey(s)+"|"+Math.floor(t/1000);
@@ -4940,7 +4942,7 @@ function doSalesCSV(){
       csvCell(s.name,true),csvCell(s.cust,true),s.qty,s.cost,s.price,cents(s.off||0),cents(s.rev),cents(s.prof),
       isSplitPaid(s)?"Cash + E-Pay":pay(s.pay).l,status,owedOf(s),csvCell(cat,true),csvCell(s.note,true),
       moneyIn(s,"cash"),moneyIn(s,"epay"),(s.wasDebt&&!isUnpaidSale(s))?localISODate(new Date(closeTime(s))):"",
-      (s.bk&&s.w>0)?r2(s.qty*s.w):""].join(","));
+      (s.bk&&s.w>0)?cents(s.qty*s.w):""].join(","));
   });});
   saveFile("sales-"+isoStamp()+".csv","﻿"+head.join(",")+"\n"+body.join("\n"),"text/csv",function(){
     toast("Sales CSV saved");
@@ -5070,7 +5072,7 @@ function normExp(x){
 // Stock loss / shrinkage / comp adjustment: {id, date, name, qty, unit, cost, reason, note}
 function normShrink(x){
   if(!x||typeof x!=="object")return null;
-  var q=Number(x.qty);
+  var q=num(x.qty);
   if(!(q>0))return null;
   return {id:String(x.id||uid()),date:isNaN(new Date(x.date).getTime())?new Date().toISOString():String(x.date),
     name:String(x.name||"").trim(),qty:Math.round(q*1000)/1000,unit:String(x.unit||"ea"),
@@ -5083,10 +5085,10 @@ function normPeople(p){
     var v=p[k],key=custKey(k);
     if(!key||!v||typeof v!=="object")return;
     var note=String(v.note==null?"":v.note).trim();
-    var lim=Number(v.limit);
+    var lim=_optNum(v.limit);
     var rec={};
     if(note)rec.note=note;
-    if(isFinite(lim)&&lim>0)rec.limit=cents(lim);
+    if(lim!==null&&lim>0)rec.limit=cents(lim);
     if(rec.note||rec.limit)out[key]=rec;
   });
   return out;
@@ -5099,8 +5101,8 @@ function normBase(p){
     var b=(p[k]&&typeof p[k]==="object")?p[k]:{};
     o[k]={amt:bn(b.amt),since:b.since?String(b.since):""};
   });
-  if(p.cash&&typeof p.cash==="object"&&isFinite(Number(p.cash.amt)))o.cash={amt:bn(p.cash.amt)};
-  if(p.epay&&typeof p.epay==="object"&&isFinite(Number(p.epay.amt)))o.epay={amt:bn(p.epay.amt),since:p.epay.since?String(p.epay.since):""};
+  if(p.cash&&typeof p.cash==="object"&&_optNum(p.cash.amt)!==null)o.cash={amt:cents(bn(p.cash.amt))};
+  if(p.epay&&typeof p.epay==="object"&&_optNum(p.epay.amt)!==null)o.epay={amt:cents(bn(p.epay.amt)),since:p.epay.since?String(p.epay.since):""};
   return o;
 }
 
@@ -5158,16 +5160,16 @@ function stockMap(){
   if(any)db.sales.forEach(function(s){
     var o=map[itemKey(s.name)];
     // at = when the sale was typed in (a back-dated sale still comes off today's stock)
-    if(o&&new Date(s.at||s.date).getTime()>o.from)o.sold+=Number(s.qty)||0;
+    if(o&&new Date(s.at||s.date).getTime()>o.from)o.sold+=num(s.qty);
   });
   return map;
 }
 function stockLeft(it,map){
   if(!it||!it.st)return null;
   var o=(map||stockMap())[itemKey(it.name)];
-  return Math.round((it.st.n-(o&&o.it===it?o.sold:0))*100)/100;
+  return cents(it.st.n-(o&&o.it===it?o.sold:0));
 }
-function setStock(it,n){it.st={n:Math.round(Math.max(0,n)*100)/100,since:new Date().toISOString()};}
+function setStock(it,n){it.st={n:cents(Math.max(0,num(n))),since:new Date().toISOString()};}
 function stockClass(left,it){return left<=0?"red":left<=lowAt(it)?"amber":"";}
 function stockWord(left){return left<=0?"Out":fmtQty(left)+" left";}
 // Under the item's boxes on New sale: what will be left after this sale.
@@ -5185,8 +5187,8 @@ function stockHintHtml(){
       var yl=lineBulk(y);
       if(yl&&yl.bk===b.id)take+=(parseFloat(y.qty)||0)*yl.w;
     });
-    take=r2(take);
-    var ba=r2(bl-take);
+    take=cents(take);
+    var ba=cents(bl-take);
     out.push(bl<=0?'<span class="red">No '+nm+' left by Ledger\'s count. You can still record it.</span>'
       :ba<0?'<span class="red">Only '+wMain(bl,b)+' of '+nm+' left, and this sale takes '+wSmall(take)+'.</span>'
       :'<span class="'+(ba<=bulkLowAt(b)?"amber":"")+'">Takes <b>'+wSmall(take)+'</b> off '+nm+' · <b>'+(ba<=0?"none":wMain(ba,b))+'</b> left after this sale</span>');
@@ -5196,7 +5198,7 @@ function stockHintHtml(){
   if(it&&it.st){
     var left=stockLeft(it),q=0,k=itemKey(x.name);
     f.items.forEach(function(y){if(!y.id&&itemKey(y.name)===k)q+=parseFloat(y.qty)||0;});
-    var after=Math.round((left-q)*100)/100;
+    var after=cents(left-q);
     out.push(left<=0?'<span class="red">None left by Ledger\'s count. You can still record it.</span>'
       :after<0?'<span class="red">Only '+fmtQty(left)+' in stock, and this sale has '+fmtQty(q)+'.</span>'
       :'<span class="'+(after<=lowAt(it)?"amber":"")+'"><b>'+fmtQty(after)+'</b> left after this sale</span>');
@@ -5238,7 +5240,7 @@ function stockCardHtml(){
     return {b:b,left:left};});
   var tracked=db.items.filter(function(i){return i.st;}).map(function(i){
     var left=stockLeft(i,sm);
-    if(left>0){worth+=left*(Number(i.cost)||0);retail+=left*(Number(i.price)||0);}
+    if(left>0){worth+=left*num(i.cost);retail+=left*num(i.price);}
     return {it:i,left:left};}).sort(function(a,b){return a.left-b.left;});
   var untracked=db.items.length-tracked.length,any=bulk.length||tracked.length;
   var potProf=cents(retail-worth);
@@ -5300,7 +5302,7 @@ function openShrinkSheet(kind,id){
         }else{
           qty=parseFloat($("sh-qty").value);
           if(!isFinite(qty)||!(qty>0))return toast("Enter how many to deduct");
-          costLoss=cents(qty*(Number(it.cost)||0));
+          costLoss=cents(qty*num(it.cost));
         }
         var target=isBulk?b:it;
         var stBefore=JSON.parse(JSON.stringify(target.st));
@@ -5388,7 +5390,7 @@ function openRestockSheet(id){
         if(!hasSet&&$("rs-add").value.trim()!==""&&(!isFinite(add)||add<0))return toast("Enter how many you added");
         if(!isFinite(cost)||cost<0)return toast("Your cost can't be negative");
         var n=hasSet?setTo:Math.max(0,left)+(isFinite(add)?add:0);
-        var same=Math.abs(n-left)<0.005&&Math.abs(cost-(Number(it.cost)||0))<0.005;
+        var same=Math.abs(n-left)<0.005&&Math.abs(cost-num(it.cost))<0.005;
         if(same){closeSheet();return;}
         setStock(it,n);it.cost=cost;
         closeSheet();saveLedger();render();
@@ -5411,8 +5413,7 @@ function openRestockSheet(id){
 var UG={g:1,oz:28,lb:448}; // grams in each unit, the way it's weighed out: 28 g to the oz, 16 oz to the lb
 var BULK_SIZES={lb:[[0.125,"oz"],[0.25,"oz"],[0.5,"oz"],[1,"oz"]],oz:[[1,"g"],[3.5,"g"],[7,"g"]],g:[[1,"g"]]};
 var BULK_LOW={lb:56,oz:5,g:5}; // grams: warn at 2 oz for something bought by the lb, at 5 g otherwise
-function r2(n){return Math.round(Number(n)*100)/100;}
-function sameW(a,b){return Math.abs(Number(a)-Number(b))<0.005;}
+function sameW(a,b){return Math.abs(num(a)-num(b))<0.005;}
 function lowUnit(u){return u==="lb"?"oz":"g";}
 // "1/8 oz", "3.5 g", "2 oz"
 function sizeLabel(n,u){
@@ -5420,7 +5421,7 @@ function sizeLabel(n,u){
   return ((u!=="g"&&fr[String(n)])||fmtQty(n))+" "+u;
 }
 function defaultSizes(u){
-  return (BULK_SIZES[u]||BULK_SIZES.g).map(function(z){return {l:sizeLabel(z[0],z[1]),g:r2(z[0]*UG[z[1]])};});
+  return (BULK_SIZES[u]||BULK_SIZES.g).map(function(z){return {l:sizeLabel(z[0],z[1]),g:cents(z[0]*UG[z[1]])};});
 }
 // Makes a supply from storage or a backup safe to use.
 function normBulk(b){
@@ -5434,9 +5435,10 @@ function normBulk(b){
     if(num(z.p)>0)s.p=num(z.p);
     o.sizes.push(s);
   });
-  o.st=(b.st&&typeof b.st==="object"&&isFinite(Number(b.st.g))&&!isNaN(new Date(b.st.since).getTime()))
-    ?{g:Number(b.st.g),since:String(b.st.since)}:{g:0,since:new Date().toISOString()};
-  if(b.low!=null){var lw=Number(b.low);if(isFinite(lw)&&lw>=0)o.low=lw;}
+  var stG=b.st&&typeof b.st==="object"?_optNum(b.st.g):null;
+  o.st=(stG!==null&&!isNaN(new Date(b.st.since).getTime()))
+    ?{g:stG,since:String(b.st.since)}:{g:0,since:new Date().toISOString()};
+  if(b.low!=null){var lw=_optNum(b.low);if(lw!==null&&lw>=0)o.low=lw;}
   return o;
 }
 function normBulkList(p){return (Array.isArray(p)?p:[]).map(normBulk).filter(Boolean);}
@@ -5445,7 +5447,7 @@ function bulkName(b){return b.name||balLabelsArr[b.cat]||"Bulk stock";}
 function bulkSize(b,w){for(var i=0;i<b.sizes.length;i++)if(sameW(b.sizes[i].g,w))return b.sizes[i];return null;}
 // What a size is called on a sale: the supply's name and the size.
 function bulkSizeName(b,z){return bulkName(b)+" "+z.l;}
-function bulkCpg(b){return (Number(b.cost)||0)/UG[b.u];} // your cost per gram
+function bulkCpg(b){return num(b.cost)/UG[b.u];} // your cost per gram
 function bulkLowAt(b){return b.low!=null?b.low:BULK_LOW[b.u];}
 // Grams sold from every supply since its weight was last counted. One pass over the sales.
 function bulkMap(){
@@ -5456,18 +5458,18 @@ function bulkMap(){
     if(!s.bk||!Object.prototype.hasOwnProperty.call(map,s.bk))return;
     var o=map[s.bk];
     // at = when the sale was typed in (a back-dated sale still comes off today's stock)
-    if(new Date(s.at||s.date).getTime()>o.from)o.sold+=(Number(s.qty)||0)*(Number(s.w)||0);
+    if(new Date(s.at||s.date).getTime()>o.from)o.sold+=num(s.qty)*num(s.w);
   });
   return map;
 }
-function bulkLeft(b,map){var o=(map||bulkMap())[b.id];return r2(b.st.g-(o?o.sold:0));} // grams
-function setBulk(b,g){b.st={g:r2(Math.max(0,g)),since:new Date().toISOString()};}
+function bulkLeft(b,map){var o=(map||bulkMap())[b.id];return cents(b.st.g-(o?o.sold:0));} // grams
+function setBulk(b,g){b.st={g:cents(Math.max(0,num(g))),since:new Date().toISOString()};}
 function bulkClass(left,b){return left<=0?"red":left<=bulkLowAt(b)?"amber":"";}
 // A weight in the units the supply is counted in: lb and oz when it's bought by the lb, grams otherwise.
 // (Ounces keep three decimals, so an eighth shows as exactly 0.125.)
-function r3(n){return Math.round(Number(n)*1000)/1000;}
+function r3(n){return Math.round(num(n)*1000)/1000;}
 function wMain(g,b){
-  g=r2(g);
+  g=cents(g);
   if(b.u!=="lb"||g<UG.oz)return fmtQty(g)+" g"; // under an ounce is easier to read in grams
   var oz=r3(g/UG.oz);
   if(oz<16)return oz+" oz";
@@ -5476,22 +5478,22 @@ function wMain(g,b){
 }
 // The same weight the other way round, for the small print.
 function wAlt(g,b){
-  g=r2(g);
+  g=cents(g);
   return (b.u==="lb"&&g>=UG.oz)?fmtQty(g)+" g":b.u!=="g"?r3(g/UG.oz)+" oz":"";
 }
 // A small weight on its own: "3.5 g", "1 oz", "1.5 oz".
-function wSmall(g){g=r2(g);return g<UG.oz?fmtQty(g)+" g":r3(g/UG.oz)+" oz";}
+function wSmall(g){g=cents(g);return g<UG.oz?fmtQty(g)+" g":r3(g/UG.oz)+" oz";}
 // What a sale item comes off: its own pick, or (a new item) the Quick pick item of that name.
 function lineBulk(x){
-  if(x.bk&&Number(x.w)>0)return bulkById(x.bk)?{bk:x.bk,w:Number(x.w)}:null;
+  if(x.bk&&num(x.w)>0)return bulkById(x.bk)?{bk:x.bk,w:num(x.w)}:null;
   if(x.id||!db.bulk.length)return null;
   var it=itemByName(x.name);
-  return (it&&it.bk&&Number(it.w)>0&&bulkById(it.bk))?{bk:it.bk,w:Number(it.w)}:null;
+  return (it&&it.bk&&num(it.w)>0&&bulkById(it.bk))?{bk:it.bk,w:num(it.w)}:null;
 }
 // A recorded sale line's supply and the weight it took, or null.
 function saleBulk(l){
-  var b=(l.bk&&Number(l.w)>0)?bulkById(l.bk):null;
-  return b?{b:b,g:r2((Number(l.qty)||0)*Number(l.w))}:null;
+  var b=(l.bk&&num(l.w)>0)?bulkById(l.bk):null;
+  return b?{b:b,g:cents(num(l.qty)*num(l.w))}:null;
 }
 // Fills the open item from one size of a supply: name, weight, category, your cost and (when set) its price.
 function pickBulk(x,b,z){
@@ -5524,7 +5526,7 @@ function bulkOptsHtml(bk,w){
   var found=false;
   var out=db.bulk.map(function(b){
     var zs=b.sizes.slice();
-    if(bk===b.id&&Number(w)>0&&!bulkSize(b,w))zs.push({l:fmtQty(w)+" g",g:Number(w)});
+    if(bk===b.id&&num(w)>0&&!bulkSize(b,w))zs.push({l:fmtQty(w)+" g",g:num(w)});
     return zs.map(function(z){
       var sel=bk===b.id&&sameW(z.g,w);if(sel)found=true;
       return '<option value="'+esc(b.id+"|"+z.g)+'"'+(sel?" selected":"")+'>'+esc(bulkName(b)+" · "+z.l)+'</option>';
@@ -5562,7 +5564,7 @@ function openBulkSetup(id,st){
   var b=id?bulkById(id):null;
   if(id&&!b)return;
   if(!st)st=b
-    ?{name:b.name,cat:b.cat,u:b.u,cost:b.cost>0?String(b.cost):"",low:b.low!=null?String(r2(b.low/UG[lowUnit(b.u)])):"",
+    ?{name:b.name,cat:b.cat,u:b.u,cost:b.cost>0?String(b.cost):"",low:b.low!=null?String(cents(b.low/UG[lowUnit(b.u)])):"",
       sizes:b.sizes.map(function(z){return {l:z.l,g:z.g,p:z.p>0?String(z.p):""};})}
     :{name:"",cat:nextBulkCat(),u:"lb",cost:"",low:"",on:"",onU:"lb",sizes:null};
   if(!st.sizes)st.sizes=defaultSizes(st.u).map(function(z){return {l:z.l,g:z.g,p:""};});
@@ -5628,10 +5630,10 @@ function openBulkSetup(id,st){
         x.onclick=function(){read();st.sizes.splice(+x.dataset.bzx,1);redraw();};});
       $("bz-add").onclick=function(){
         read();
-        var n=parseFloat($("bz-n").value),u=$("bz-nu").value,g=r2(n*UG[u]);
+        var n=parseFloat($("bz-n").value),u=$("bz-nu").value,g=cents(n*UG[u]);
         if(!(n>0)||!(g>0))return toast("Type the size's weight first");
         if(st.sizes.some(function(z){return sameW(z.g,g);}))return toast("That size is already there");
-        st.sizes.push({l:sizeLabel(r2(n),u),g:g,p:""});
+        st.sizes.push({l:sizeLabel(cents(n),u),g:g,p:""});
         st.sizes.sort(function(a,c){return a.g-c.g;});
         redraw();
       };
@@ -5660,14 +5662,14 @@ function openBulkSetup(id,st){
         if(db.bulk.some(function(o){return o!==b&&itemKey(bulkName(o))===itemKey(shown);}))
           return toast(st.name?"There's already bulk stock called "+shown:"There's already bulk stock for "+shown+". Give this one a name.",3200);
         var sizes=st.sizes.map(function(z){var o={l:z.l,g:z.g},p=parseFloat(z.p);if(p>0)o.p=cents(p);return o;});
-        var low=lowN!==null?r2(lowN*UG[lowUnit(st.u)]):null;
+        var low=lowN!==null?cents(lowN*UG[lowUnit(st.u)]):null;
         var before=b?JSON.stringify(b):null,nb=b;
         if(b){
           b.name=st.name;b.cat=st.cat;b.u=st.u;b.cost=cents(cost);b.sizes=sizes;
           if(low!==null)b.low=low;else delete b.low;
         }else{
           nb=normBulk({id:uid(),name:st.name,cat:st.cat,u:st.u,cost:cents(cost),sizes:sizes,low:low,
-            st:{g:r2(onG),since:new Date().toISOString()}});
+            st:{g:cents(onG),since:new Date().toISOString()}});
           db.bulk.push(nb);
         }
         closeSheet();saveLedger();render();
@@ -5702,7 +5704,7 @@ function openBulkRestock(id){
         if(add!==null&&isNaN(add))return toast("Enter how much you added");
         if(!isFinite(cost)||cost<0)return toast("Your cost can't be negative");
         var g=setTo!==null?setTo:Math.max(0,left)+(add||0);
-        var sameG=Math.abs(g-left)<0.005,sameC=Math.abs(cost-(Number(b.cost)||0))<0.005;
+        var sameG=Math.abs(g-left)<0.005,sameC=Math.abs(cost-num(b.cost))<0.005;
         if(sameG&&sameC){closeSheet();return;}
         var before={st:JSON.parse(JSON.stringify(b.st)),cost:b.cost};
         if(!sameG)setBulk(b,g);
@@ -5860,7 +5862,7 @@ function openTextSheet(title,lead,build,optLabel){
     });
 }
 function plainTitle(g){
-  return g.lines.map(function(s){return (Number(s.qty)!==1?fmtQty(s.qty)+"× ":"")+s.name;}).join(" + ");
+  return g.lines.map(function(s){return (num(s.qty)!==1?fmtQty(s.qty)+"× ":"")+s.name;}).join(" + ");
 }
 function openReminder(k){
   var cl=customers(),c=cl.by[k];
@@ -5892,7 +5894,7 @@ function receiptText(key){
   if(s.cust)out.push("For "+s.cust);
   out.push("");
   g.lines.forEach(function(l){
-    out.push((Number(l.qty)!==1?fmtQty(l.qty)+" × ":"")+l.name+"   "+money(cents(l.price*l.qty)));});
+    out.push((num(l.qty)!==1?fmtQty(l.qty)+" × ":"")+l.name+"   "+money(cents(l.price*l.qty)));});
   if(off>0)out.push("Discount   −"+money(off));
   out.push("Total   "+money(g.rev));
   out.push("");
@@ -5965,7 +5967,7 @@ function renameCustomer(k,newName,note,limitRaw){
   var before=[],pBefore=JSON.parse(JSON.stringify(db.people));
   db.sales.forEach(function(s){var sk=custKey(s.cust);if(sk===k||sk===nk){before.push({s:s,cust:s.cust});s.cust=newName;}});
   var other=nk!==k&&db.people[nk]?db.people[nk].note:"";
-  var otherLim=nk!==k&&db.people[nk]&&db.people[nk].limit?Number(db.people[nk].limit):0;
+  var otherLim=nk!==k&&db.people[nk]&&db.people[nk].limit?num(db.people[nk].limit):0;
   var both=[note,other].filter(function(x,i,a){return x&&a.indexOf(x)===i;}).join(" · ");
   var finalLim=lim||otherLim;
   delete db.people[k];
