@@ -52,6 +52,7 @@ export function loadLedgerApp() {
       get balLabelsArr(){ return balLabelsArr }, set balLabelsArr(v){ balLabelsArr = v },
       cents, money, bn, bmoney, num, normSale, partSum, owedOf, moneyIn, splitCents,
       groupSales, countSales, countRawSales, csvCell, parseCSV, prettyDay, shortDate, timeOf,
+      customers, inflowList, sumFlows, quickPickOrder, stockMap, stockLeft, bulkMap, normPeople,
       balCurrent, balBreakdown, epayWalletCurrent, balNewestFirst, invOf, totalOf,
       catKeys, catKey, catKeyIndex, parseCat, normHidden
     };
