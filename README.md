@@ -1,23 +1,89 @@
 # Ledger
 
-**Live app:** https://auxxed.github.io/ledger-app/
+A sales book for the hour you're actually selling. A booth, a pop-up, a food stand, a side hustle. You log the sale on your phone, and Ledger keeps the profit, who still owes you, and the cash in the drawer.
 
-A fast, local-first sales book, expense log, and multi-balance tracker designed for phones and desktops—no accounts, no subscriptions, no cloud lock-in.
+No account and no subscription. After one visit it opens with no connection. The book stays in the browser on that device.
 
-## Use Cases
+**Try it:** [auxxed.github.io/ledger-app](https://auxxed.github.io/ledger-app/) (Ledger 1.9.2)
 
-- **Solo sellers, pop-up booths & side hustles**: Log sales, costs, tips, and payouts in seconds from your phone even with flaky venue Wi-Fi.
-- **Multi-account / envelope balance tracking**: Keep separate running balances (cash drawer, bank, digital wallets) with exact opening-balance cutoffs.
-- **Penny-exact revenue splits**: Split totals across weighted recipients using integer-cent conservation so splits always sum to the exact penny.
-- **Spreadsheet-ready bookkeeping**: Export clean CSV reports (with formula-injection and carriage-return safety) for taxes or accounting.
+On a fresh open, tap **See it with sample data**. That fills the app with a made-up stand so you can click around. Your own numbers are not touched, and nothing you do in the demo is saved.
 
-## Highlights
+The pictures below are that sample data only. The yellow bar means you're looking at made-up numbers.
 
-- **Zero backend, offline-first PWA**: Single self-contained `index.html` + service worker (`sw.js`), works completely offline after first load.
-- **Fast on large histories**: Memoized currency/date formatters and single-pass balance calculations stay smooth across thousands of entries.
-- **Formally verified accounting invariants**: Penny-conservation proofs in Z3 (`tests/verify_invariants.py`) and 300-trial property tests (`tests/property_check.mjs`).
+<table>
+  <tr>
+    <td><img src="docs/sample-totals.png" alt="Sample totals for the month, with cash and E-Pay kept separate" width="320"></td>
+    <td><img src="docs/sample-quick-pick.png" alt="New sale with Quick pick filtered to the sample Plates" width="320"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/sample-sales.png" alt="Sample sales grouped by day, including cash, E-Pay, and an unpaid sale" width="320"></td>
+    <td><img src="docs/sample-balance.png" alt="Sample cash drawer split by category, with Close shift" width="320"></td>
+  </tr>
+</table>
 
-## Run Locally
+The Quick pick picture has the Plates filter on, so Rib plate and Chicken plate fit on screen. The sample menu also has drinks and snacks.
+
+## Who it's for
+
+- People selling in person, including when the venue Wi-Fi is bad.
+- Anyone keeping a few cash stacks (drinks, food, and so on) plus an E-Pay wallet.
+- Anyone who wants a spreadsheet or a backup file for their own records, without signing up for anything.
+
+## What you can do
+
+- **Quick pick.** Items you sell often sit at the top of New sale. Tap one, set the qty, and record it as cash, E-Pay, unpaid, or a split. Cash sales have an optional change calculator.
+- **Sales.** Every sale, grouped by day. Search, and filter by how it was paid, the date, or the category.
+- **People.** Customers by name, what they still owe, partial payments, and a short note.
+- **Totals.** Week, month, or year. Cash and E-Pay stay separate. Category totals, expenses, and what's left over after them.
+- **Balance.** Physical cash split by category, profit on its own, and an E-Pay wallet. Move cash between stacks, Reup a stack back to $0, or take profit out.
+- **Close shift.** Count each category's cash against what Ledger expects.
+- **Stock.** Tell it how many you have. The count comes down as you sell, and a dot shows when you're low.
+- **Splits that add up.** A split sale is divided in whole cents, so the parts come back to the exact total.
+- **A PIN,** if you want the page locked when you set the phone down. A forgotten PIN cannot be recovered, so keep a backup.
+
+You can also rename categories, hide ones you don't use, and switch between a dark theme and a light one.
+
+## See it with sample data
+
+1. Open the [live app](https://auxxed.github.io/ledger-app/) or run it locally (below).
+2. On the welcome card, tap **See it with sample data**.
+3. If you already have sales of your own, open the gear icon (Settings), find **Show it off**, and tap **Start demo**.
+4. Walk through New sale, Sales, People, Totals, and Balance. The sample stand sells things like lemonade and plates.
+5. Tap **Exit demo** when you're done. Your own book is still there. Reloading the page also drops the demo.
+
+While the demo is on, backup, restore, and the PIN lock are switched off.
+
+## Put it on your home screen
+
+On iPhone, open the live link in Safari, tap Share, then Add to Home Screen. On Android, open it in Chrome and choose Install app, or Add to Home screen.
+
+Load the page once while you have a connection. After that, the icon opens the same book offline.
+
+## Your numbers stay on this device
+
+Sales, Quick pick items, expenses, customer notes, balances, category names, the theme, a half-typed sale, and (if you set one) a salted hash of your PIN are stored in this browser's localStorage. The PIN itself is not stored.
+
+Nothing in the app sends that book to a server. The service worker only saves this app's own files (the page, the manifest, and the icons) from the same site, so Ledger can open again with no connection. There is no account and no analytics.
+
+Share, copy, and download run only when you tap them, and the copy goes where you send it.
+
+The book lives in one browser on one device. It does not sync. Clearing the site's data, switching browsers, or losing the phone drops the book unless you kept a backup.
+
+## Backups and spreadsheets
+
+Open the gear icon. **Back up everything** writes one JSON file with your sales, Quick pick items, expenses, Balance, and category names. If the file doesn't show up, use **Copy backup as text** and paste it into a note or an email to yourself.
+
+Under **More backup options**:
+
+- A password-protected backup. Ledger scrambles it on your device. Restoring asks for the password.
+- A sales spreadsheet (CSV), a Balance spreadsheet, and an expenses spreadsheet. These open in Excel, Numbers, or Google Sheets. The sales spreadsheet is a record. Restoring the book uses the JSON backup.
+- You can add Balance rows from a balance CSV. Duplicate rows are skipped, and what you already have is not replaced.
+
+Restore shows you what's in the file before anything is replaced, and you get a few seconds to undo it. After a run of changes with no new backup, Ledger nudges you to make one.
+
+## Run it on your computer
+
+From this folder:
 
 ```sh
 python3 -m http.server 8000
@@ -25,9 +91,17 @@ python3 -m http.server 8000
 
 Then open http://localhost:8000.
 
-## Tests & Verification
+Use a local server rather than double-clicking `index.html`. The offline cache is a service worker, and browsers only allow that on http or https.
+
+## Tests
 
 ```sh
 node --test tests/property_check.mjs
 python3 tests/verify_invariants.py
 ```
+
+These check that money splits stay exact to the penny. The Python script needs [Z3](https://github.com/Z3Prover/z3) (`pip install z3-solver`).
+
+## License
+
+[MIT](LICENSE). Copyright 2026 Nicholas Cushman.
