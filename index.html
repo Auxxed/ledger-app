@@ -1069,16 +1069,23 @@ var pinSetupError="";
 /* ============================================================
    SHARED HELPERS
    ============================================================ */
+var MONEY_FMT=new Intl.NumberFormat("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+var FMT_DAY=new Intl.DateTimeFormat(undefined,{weekday:"short",month:"short",day:"numeric"});
+var FMT_DAY_YR=new Intl.DateTimeFormat(undefined,{weekday:"short",month:"short",day:"numeric",year:"numeric"});
+var FMT_SHORT=new Intl.DateTimeFormat(undefined,{month:"short",day:"numeric"});
+var FMT_SHORT_YR=new Intl.DateTimeFormat(undefined,{month:"short",day:"numeric",year:"numeric"});
+var FMT_TIME=new Intl.DateTimeFormat([],{hour:"numeric",minute:"2-digit"});
 function $(id){ return document.getElementById(id); }
 function cents(n){ n=Number(n); return isFinite(n)?Math.round(n*100)/100:0; }
 function money(n){
   n=cents(n); if(n===0)n=0; // no "-$0.00"
-  return (n<0?"-$":"$")+Math.abs(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+  return (n<0?"-$":"$")+MONEY_FMT.format(Math.abs(n));
 }
-function bn(v){ var x=Number(v); return isNaN(x)?0:Math.max(0,x); }
+function bn(v){ if(typeof v==="boolean")return 0; var x=Number(v); return isFinite(x)?Math.max(0,x):0; }
 // Balance amounts: never below $0, shown with cents like everywhere else.
 function bmoney(v){ return money(bn(v)); }
-function num(v){ var x=Number(v); return isFinite(x)?x:0; }
+function num(v){ if(typeof v==="boolean")return 0; var x=Number(v); return isFinite(x)?x:0; }
+function _optNum(v){ if(v==null||v===""||typeof v==="boolean")return null; var x=Number(v); return isFinite(x)?x:null; }
 // Makes a sale from storage or a backup file safe to display and count.
 function normSale(s){
   if(!s||typeof s!=="object")return null;
@@ -1091,8 +1098,9 @@ function normSale(s){
   // off = this item's share of a discount on the whole sale
   if(num(s.off)>0)s.off=cents(s.off);else delete s.off;
   var off=s.off||0;
-  s.rev=(s.rev!=null&&isFinite(Number(s.rev)))?Number(s.rev):cents(s.price*s.qty-off);
-  s.prof=(s.prof!=null&&isFinite(Number(s.prof)))?Number(s.prof):cents((s.price-s.cost)*s.qty-off);
+  var _rev=_optNum(s.rev),_prof=_optNum(s.prof);
+  s.rev=_rev!==null?_rev:cents(s.price*s.qty-off);
+  s.prof=_prof!==null?_prof:cents((s.price-s.cost)*s.qty-off);
   if(s.pay!=="cash"&&s.pay!=="epay"&&s.pay!=="debt")s.pay="cash";
   if(s.paid==null)s.paid=s.pay!=="debt";
   if(s.cat!=null&&s.cat!==""){var c=parseCat(s.cat);s.cat=c>=0?c:null;}
@@ -1153,13 +1161,16 @@ function moneyIn(s,m){
 // Splits an amount into cents across items in proportion to caps (never more than an item's cap).
 // The parts always add up to exactly the amount.
 function splitCents(total,caps){
-  var c=Math.round(total*100),capC=caps.map(function(x){return Math.max(0,Math.round(x*100));});
+  var c=isFinite(Number(total))?Math.max(0,Math.round(Number(total)*100)):0;
+  var capC=caps.map(function(x){var n=Number(x);return isFinite(n)?Math.max(0,Math.round(n*100)):0;});
   var W=capC.reduce(function(a,x){return a+x;},0);
   if(c>W)c=W;
   var out=capC.map(function(x){return W?Math.floor(c*x/W):0;});
   var left=c-out.reduce(function(a,x){return a+x;},0);
-  var order=capC.map(function(x,i){return i;}).sort(function(a,b){return capC[b]-capC[a];});
-  for(var k=0;left>0&&k<order.length*4;k++){var i=order[k%order.length];if(out[i]<capC[i]){out[i]++;left--;}}
+  if(left>0){
+    var order=capC.map(function(x,i){return i;}).sort(function(a,b){return capC[b]-capC[a];});
+    for(var k=0;left>0&&k<order.length;k++){var i=order[k];if(out[i]<capC[i]){out[i]++;left--;}}
+  }
   return out.map(function(x){return x/100;});
 }
 // " · +$80.00 to Category A, +$50.00 to Category B" from a list of {cat, a} cash amounts going into Balance.
@@ -1184,32 +1195,34 @@ function routeNote(list){
 function saleKey(s){return s.grp||s.id;}
 // Lines -> whole sales, in the order each sale first appears.
 function groupSales(list){
-  var by={},out=[];
-  list.forEach(function(s){
-    var k=saleKey(s),g=by[k];
+  var by=Object.create(null),out=[];
+  for(var idx=0;idx<list.length;idx++){
+    var s=list[idx],k=saleKey(s),g=by[k];
     if(!g){g=by[k]={key:k,lines:[],rev:0,prof:0};out.push(g);}
-    g.lines.push(s);g.rev+=Number(s.rev)||0;g.prof+=Number(s.prof)||0;
-  });
-  out.forEach(function(g){
+    g.lines.push(s);g.rev+=num(s.rev);g.prof+=num(s.prof);
+  }
+  for(var j=0;j<out.length;j++){
+    var g=out[j];
     if(g.lines.length>1)g.lines.sort(function(a,b){return (a.ln||0)-(b.ln||0);});
     g.s=g.lines[0]; // date, customer, payment and note are the same on every line
     g.rev=cents(g.rev);g.prof=cents(g.prof);
-  });
+  }
   return out;
 }
 // How many sales (not item lines) are in a list.
 function countSales(list){
-  var k={},n=0;
-  list.forEach(function(s){var x=saleKey(s);if(!k[x]){k[x]=1;n++;}});
+  var k=Object.create(null),n=0;
+  for(var i=0;i<list.length;i++){var x=saleKey(list[i]);if(!k[x]){k[x]=1;n++;}}
   return n;
 }
 // Same, for a backup file that hasn't been checked yet.
 function countRawSales(list){
-  var k={},n=0;
-  (Array.isArray(list)?list:[]).forEach(function(s,i){
-    var x=(s&&typeof s==="object"&&(s.grp||s.id))||("#"+i);
+  var k=Object.create(null),n=0;
+  if(!Array.isArray(list))return 0;
+  for(var i=0;i<list.length;i++){
+    var s=list[i],x=(s&&typeof s==="object"&&(s.grp||s.id))||("#"+i);
     if(!k[x]){k[x]=1;n++;}
-  });
+  }
   return n;
 }
 // Every line of one sale, in item order.
@@ -1337,10 +1350,10 @@ function pay(k){for(var i=0;i<PAY.length;i++)if(PAY[i].k===k)return PAY[i];retur
 // "2026-09-30" -> "Wed, Sep 30" (adds the year when it isn't this year)
 function prettyDay(ymd){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(ymd||""))return ymd||"";
-  var p=ymd.split("-"),d=new Date(+p[0],+p[1]-1,+p[2]);
-  var o={weekday:"short",month:"short",day:"numeric"};
-  if(d.getFullYear()!==new Date().getFullYear())o.year="numeric";
-  return d.toLocaleDateString(undefined,o);
+  var y=+ymd.slice(0,4),m=+ymd.slice(5,7)-1,day=+ymd.slice(8,10);
+  var d=new Date(y,m,day);
+  if(d.getFullYear()!==y||d.getMonth()!==m||d.getDate()!==day)return ymd;
+  return (y!==new Date().getFullYear()?FMT_DAY_YR:FMT_DAY).format(d);
 }
 
 /* Whole days between a past date and today, comparing calendar days so a sale
@@ -1376,15 +1389,13 @@ function timeOf(d){
   d=(d instanceof Date)?d:new Date(d);
   if(isNaN(d.getTime()))return "";
   if(d.getHours()===12&&!d.getMinutes()&&!d.getSeconds()&&!d.getMilliseconds())return "";
-  return d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+  return FMT_TIME.format(d);
 }
 // "Oct 7" this year, "Oct 7, 2025" for other years.
 function shortDate(d){
   d=(d instanceof Date)?d:new Date(d);
   if(isNaN(d.getTime()))return "";
-  var o={month:"short",day:"numeric"};
-  if(d.getFullYear()!==new Date().getFullYear())o.year="numeric";
-  return d.toLocaleDateString(undefined,o);
+  return (d.getFullYear()!==new Date().getFullYear()?FMT_SHORT_YR:FMT_SHORT).format(d);
 }
 // Day headers in the Sales list: "Today · Wed, Oct 7", "Yesterday · …", else "Wed, Oct 7" (+ year if not this year).
 function dayHeading(ymd){
@@ -1675,20 +1686,34 @@ function balSetBase(entry,sinceISO){
   saveBalBase();
 }
 // E-Pay wallet (separate from physical cash drawer): starting amount + E-Pay inflows since then - E-Pay expenses deducted from wallet.
+var _tsCache=Object.create(null),_tsCacheSize=0;
+function _parseTs(s){
+  if(!s)return 0;
+  var hit=_tsCache[s];
+  if(hit!==undefined)return hit;
+  var t=Date.parse(s);
+  if(!isFinite(t))t=0;
+  if(_tsCacheSize>4096){_tsCache=Object.create(null);_tsCacheSize=0;}
+  _tsCache[s]=t;_tsCacheSize++;
+  return t;
+}
 function epayWalletCurrent(){
   if(!balBase||!balBase.epay)return 0;
-  var from=balBase.epay.since?new Date(balBase.epay.since).getTime():0;
+  var from=_parseTs(balBase.epay.since);
   var add=0;
-  db.sales.forEach(function(s){
-    partsOf(s).forEach(function(p){if(p.m==="epay"&&new Date(p.t).getTime()>from)add+=p.a;});
-    if(s.pay==="epay"&&s.paid){
-      var t=new Date(s.paidAt||s.date).getTime();
-      if(t>from)add+=(Number(s.rev)||0)-partSum(s);
+  for(var idx=0;idx<db.sales.length;idx++){
+    var s=db.sales[idx],pp=s.pp;
+    if(pp&&pp.length){
+      for(var j=0;j<pp.length;j++){var p=pp[j];if(p.m==="epay"&&_parseTs(p.t)>from)add+=p.a;}
     }
-  });
-  db.exp.forEach(function(x){
-    if(x.m==="epay"&&x.bal&&new Date(x.date).getTime()>from)add-=x.amt;
-  });
+    if(s.pay==="epay"&&s.paid){
+      if(_parseTs(s.paidAt||s.date)>from)add+=(Number(s.rev)||0)-partSum(s);
+    }
+  }
+  for(var k=0;k<db.exp.length;k++){
+    var x=db.exp[k];
+    if(x.m==="epay"&&x.bal&&_parseTs(x.date)>from)add-=x.amt;
+  }
   return cents(Math.max(0,bn(balBase.epay.amt)+add));
 }
 function epayWalletSet(v){
@@ -1712,29 +1737,50 @@ function balSetProfit(v){
 // Calls fn(sale, amount) for each bit of cash that has come into category i after `from` (ms):
 // a cash sale when its cash came in, and each cash part payment when it was made.
 function eachCashIn(i,from,fn){
-  db.sales.forEach(function(s){
-    if(s.cat!==i)return;
-    partsOf(s).forEach(function(p){if(p.m==="cash"&&new Date(p.bt||p.t).getTime()>from)fn(s,p.a);});
-    if(s.pay!=="cash")return;
-    if(new Date(s.balAt||s.date).getTime()>from)fn(s,(Number(s.rev)||0)-partSum(s));
-  });
+  for(var idx=0;idx<db.sales.length;idx++){
+    var s=db.sales[idx];
+    if(s.cat!==i)continue;
+    var pp=s.pp;
+    if(pp&&pp.length){
+      for(var j=0;j<pp.length;j++){var p=pp[j];if(p.m==="cash"&&_parseTs(p.bt||p.t)>from)fn(s,p.a);}
+    }
+    if(s.pay!=="cash")continue;
+    if(_parseTs(s.balAt||s.date)>from)fn(s,(Number(s.rev)||0)-partSum(s));
+  }
 }
 function balCurrent(){
+  var keys=catKeys(),n=keys.length;
+  var froms=new Array(n),adds=new Array(n),amts=new Array(n);
+  for(var i=0;i<n;i++){
+    var b=(balBase&&balBase[keys[i]])||{amt:0,since:""};
+    froms[i]=_parseTs(b.since);
+    amts[i]=bn(b.amt);
+    adds[i]=0;
+  }
+  for(var idx=0;idx<db.sales.length;idx++){
+    var s=db.sales[idx],ci=s.cat;
+    if(typeof ci!=="number"||ci<0||ci>=n)continue;
+    var from=froms[ci],pp=s.pp,pSum=0;
+    if(pp&&pp.length){
+      for(var j=0;j<pp.length;j++){
+        var p=pp[j];
+        pSum+=p.a;
+        if(p.m==="cash"&&_parseTs(p.bt||p.t)>from)adds[ci]+=p.a;
+      }
+    }
+    if(s.pay==="cash"&&_parseTs(s.balAt||s.date)>from){
+      adds[ci]+=(Number(s.rev)||0)-pSum;
+    }
+  }
   var cur={};
-  catKeys().forEach(function(k,i){
-    var b=(balBase&&balBase[k])||{amt:0,since:""};
-    var from=b.since?new Date(b.since).getTime():0;
-    var add=0;
-    eachCashIn(i,from,function(s,a){add+=a;});
-    cur[k]=Math.round((bn(b.amt)+add)*100)/100;
-  });
+  for(var k=0;k<n;k++)cur[keys[k]]=Math.round((amts[k]+adds[k])*100)/100;
   return cur;
 }
 // What's in category i: the starting amount, cash from sales since then, and how much of that
 // cash was your cost vs profit (from the cost you entered on each sale).
 function balBreakdown(i){
   var k=catKey(i),b=(balBase&&balBase[k])||{amt:0,since:""};
-  var from=b.since?new Date(b.since).getTime():0,sales=0,cost=0;
+  var from=_parseTs(b.since),sales=0,cost=0;
   eachCashIn(i,from,function(s,a){
     sales+=a;
     var r=Number(s.rev)||0;
