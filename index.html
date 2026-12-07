@@ -1266,10 +1266,15 @@ function normItem(i){
 }
 function isoStamp(){ return localISODate(); }
 // CSV: quote every text cell; neutralise leading = + - @ so spreadsheets don't run it as a formula.
+var CSV_FORMULA_RE=/^[=+\-@\t\r]/;
 function csvCell(v,isText){
   var s=String(v==null?"":v);
-  if(isText&&/^[=+\-@\t\r]/.test(s))s="'"+s;
+  if(isText&&CSV_FORMULA_RE.test(s))s="'"+s;
   return /[",\r\n]/.test(s)||isText?'"'+s.replace(/"/g,'""')+'"':s;
+}
+function unCsvCell(v){
+  var s=String(v==null?"":v);
+  return s.charAt(0)==="'"&&CSV_FORMULA_RE.test(s.slice(1))?s.slice(1):s;
 }
 // Proper CSV reader: handles quoted commas, "" escapes and line breaks inside quotes.
 function parseCSV(text){
@@ -1349,12 +1354,16 @@ function localISODate(d){
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
   return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function pay(k){for(var i=0;i<PAY.length;i++)if(PAY[i].k===k)return PAY[i];return PAY[0];}
-// "2026-09-30" -> "Wed, Sep 30" (adds the year when it isn't this year)
-function prettyDay(ymd){
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(ymd||""))return ymd||"";
+function isValidYMD(ymd){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(ymd||""))return false;
   var y=+ymd.slice(0,4),m=+ymd.slice(5,7)-1,day=+ymd.slice(8,10);
   var d=new Date(y,m,day);
-  if(d.getFullYear()!==y||d.getMonth()!==m||d.getDate()!==day)return ymd;
+  return d.getFullYear()===y&&d.getMonth()===m&&d.getDate()===day;
+}
+// "2026-09-30" -> "Wed, Sep 30" (adds the year when it isn't this year)
+function prettyDay(ymd){
+  if(!isValidYMD(ymd))return ymd||"";
+  var y=+ymd.slice(0,4),d=new Date(y,+ymd.slice(5,7)-1,+ymd.slice(8,10));
   return (y!==new Date().getFullYear()?FMT_DAY_YR:FMT_DAY).format(d);
 }
 
@@ -2532,7 +2541,7 @@ function record(){
     else payKind="epay";                        // the cash part is kept on the lines (pp)
   }
   var todayStr=localISODate();
-  if(f.date&&!/^\d{4}-\d{2}-\d{2}$/.test(f.date))f.date="";
+  if(f.date&&!isValidYMD(f.date))f.date="";
   if(f.date&&f.date>todayStr)return toast("Date can't be in the future");
   // Picked a past day → noon that day; today (or blank) → right now.
   var pickedDate=(f.date&&f.date!==todayStr)?new Date(f.date+"T12:00:00"):null;
@@ -4430,6 +4439,7 @@ function wireBalance(){
   var addBtn=$("bal-add");
   if(addBtn)addBtn.addEventListener("click",function(){
     var date=$("bal-date").value||localISODate();
+    if(!isValidYMD(date))return toast("Enter a valid date");
     if(date>localISODate())return toast("Date can't be in the future");
     // New entry: a blank box keeps that category's current amount (shown as the placeholder).
     var cur=balDisplay();
@@ -4953,8 +4963,7 @@ function doBalImport(text){
   try{
     var lines=parseCSV(text).filter(function(r){return r.some(function(c){return String(c).trim()!=="";});});
     if(lines.length<2){toast("CSV looks empty");return;}
-    var unText=function(s){s=String(s||"");return /^'[=+\-@]/.test(s)?s.slice(1):s;};
-    var hdr=lines[0].map(function(h){return unText(h).trim();});
+    var hdr=lines[0].map(function(h){return unCsvCell(h).trim();});
     var hdrLow=hdr.map(function(h){return h.toLowerCase();});
     // Detect column layout from header when present (supports dynamic categories and legacy 4-cat / E-Pay formats).
     var profitIdx=hdrLow.indexOf("profit");
@@ -4972,20 +4981,12 @@ function doBalImport(text){
       profitIdx=-1; // fallback to positional parsing per row
     }
     catColCount=Math.max(1,Math.min(MAX_CATS,catColCount));
-    // If CSV has more category columns than currently exist, expand categories from the CSV headers.
-    var addedCats=false;
-    if(profitIdx>=2&&catColCount>catCount()){
-      var nextLabels=balLabelsArr.slice();
-      for(var ci=nextLabels.length;ci<catColCount;ci++){
-        nextLabels.push((hdr[1+ci]||"").trim()||defaultCatLabel(ci));
-      }
-      saveBalLabels(nextLabels);
-      saveBalHidden(balHiddenArr);
-      addedCats=true;
-    }
-    var keys=catKeys();
-    var keyOf=function(x){return [x.d].concat(keys.map(function(k){return bn(x[k]);}),[bn(x.cash),(x.n||"")]).join("|");};
-    var existingKeys={};
+    var needExpand=profitIdx>=2&&catColCount>catCount();
+    var targetCount=needExpand?catColCount:catCount();
+    var keys=[];
+    for(var ki=0;ki<targetCount;ki++)keys.push(catKey(ki));
+    var keyOf=function(x){return [x.d].concat(keys.map(function(k){return cents(bn(x[k]));}),[cents(bn(x.cash)),(x.n||"")]).join("|");};
+    var existingKeys=Object.create(null);
     balData.forEach(function(x){existingKeys[keyOf(x)]=true;});
     var newEntries=[],skippedDup=0,skippedBadDate=0;
     for(var i=1;i<lines.length;i++){
@@ -4993,23 +4994,23 @@ function doBalImport(text){
       var minCols=profitIdx>=2?(profitIdx+1):6;
       if(cols.length<minCols)continue;
       var d=(cols[0]||"").trim();
-      if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){skippedBadDate++;continue;}
+      if(!isValidYMD(d)){skippedBadDate++;continue;}
       var entry={d:d,cash:0,n:""};
       keys.forEach(function(k){entry[k]=0;});
       if(profitIdx>=2){
-        for(var j=0;j<catColCount&&j<keys.length;j++)entry[keys[j]]=bn(cols[1+j]);
-        entry.cash=bn(cols[profitIdx]);
-        entry.n=notesIdx>=0&&notesIdx<cols.length?unText(cols[notesIdx]):"";
+        for(var j=0;j<catColCount&&j<keys.length;j++)entry[keys[j]]=cents(bn(cols[1+j]));
+        entry.cash=cents(bn(cols[profitIdx]));
+        entry.n=notesIdx>=0&&notesIdx<cols.length?unCsvCell(cols[notesIdx]):"";
       }else if(cols.length>=10){
         // older format that included an E-Pay column: Date,A,B,C,D,E-Pay,Profit,Inventory,Total,Notes
-        for(var j2=0;j2<4&&j2<keys.length;j2++)entry[keys[j2]]=bn(cols[1+j2]);
-        entry.cash=bn(cols[6]);
-        entry.n=unText(cols[9]);
+        for(var j2=0;j2<4&&j2<keys.length;j2++)entry[keys[j2]]=cents(bn(cols[1+j2]));
+        entry.cash=cents(bn(cols[6]));
+        entry.n=unCsvCell(cols[9]);
       }else{
         // legacy 4-category format without recognized header: Date,A,B,C,D,Profit,Inventory,Total,Notes
-        for(var j3=0;j3<4&&j3<keys.length;j3++)entry[keys[j3]]=bn(cols[1+j3]);
-        entry.cash=bn(cols[5]);
-        entry.n=unText(cols.length>=9?cols[8]:cols.length===7?cols[6]:"");
+        for(var j3=0;j3<4&&j3<keys.length;j3++)entry[keys[j3]]=cents(bn(cols[1+j3]));
+        entry.cash=cents(bn(cols[5]));
+        entry.n=unCsvCell(cols.length>=9?cols[8]:cols.length===7?cols[6]:"");
       }
       var key=keyOf(entry);
       if(existingKeys[key]){skippedDup++;continue;}
@@ -5017,14 +5018,22 @@ function doBalImport(text){
       entry.id="imp"+Date.now().toString(36)+Math.random().toString(36).slice(2,5)+i;
       newEntries.push(entry);
     }
-    if(addedCats&&balBase){
-      var nowISO=new Date().toISOString();
-      keys.forEach(function(k){if(!balBase[k])balBase[k]={amt:0,since:nowISO};});
-      saveBalBase();
-    }
     if(!newEntries.length){
       toast("No new entries. ("+skippedDup+" duplicates, "+skippedBadDate+" invalid dates skipped)",3500);
     }else{
+      if(needExpand){
+        var nextLabels=balLabelsArr.slice();
+        for(var ci=nextLabels.length;ci<catColCount;ci++){
+          nextLabels.push((hdr[1+ci]||"").trim()||defaultCatLabel(ci));
+        }
+        saveBalLabels(nextLabels);
+        saveBalHidden(balHiddenArr);
+        if(balBase){
+          var nowISO=new Date().toISOString();
+          keys.forEach(function(k){if(!balBase[k])balBase[k]={amt:0,since:nowISO};});
+          saveBalBase();
+        }
+      }
       var before=balLatestEntry();
       balData=balData.concat(newEntries);
       saveBal();
@@ -5774,7 +5783,7 @@ function openExpenseSheet(id){
         var what=$("exp-what").value.trim();
         if(!what)return toast("What was it for?");
         var dv=$("exp-date").value,today=localISODate();
-        if(!/^\d{4}-\d{2}-\d{2}$/.test(dv))dv=today;
+        if(!isValidYMD(dv))dv=today;
         if(dv>today)return toast("Date can't be in the future");
         var wantBal=!!($("exp-bal")&&$("exp-bal").checked);
         // Same day as before keeps its time; today is "now"; another day is saved at noon.
