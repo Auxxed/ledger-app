@@ -77,7 +77,9 @@ function loadSalesHarness() {
       set salesPayFilter(v){ salesPayFilter = v },
       get openSale(){ return openSale },
       set openSale(v){ openSale = v },
-      vSales, renderSalesList
+      get openCust(){ return openCust },
+      set openCust(v){ openCust = v },
+      vSales, renderSalesList, vOwed, renderPeopleList
     };
   `
   const app = new Function(code + "\n" + expose)()
@@ -143,4 +145,44 @@ test("Sales page Hide profit toggle hides profit & cost everywhere while preserv
   const restored = document.getElementById("sales-list").innerHTML
   assert.ok(restored.includes("profit"))
   assert.ok(restored.includes("cost $8.00"))
+})
+
+test("People page Hide profit toggle hides customer & per-sale profit while preserving total owed", () => {
+  const { app, document, store } = loadSalesHarness()
+  const today = new Date().toISOString()
+
+  app.db.sales = [
+    { id: "s1", date: today, name: "Widget", cust: "Alice", qty: 2, cost: 10, price: 25, rev: 50, prof: 30, pay: "debt", paid: false, cat: 0, pp: [{ a: 15, m: "cash", t: today }] },
+    { id: "s2", date: today, name: "Gadget", cust: "Alice", qty: 1, cost: 5, price: 15, rev: 15, prof: 10, pay: "cash", paid: true, cat: 0 },
+  ]
+
+  // Toggle button exists on People page
+  const owedViewOff = app.vOwed()
+  assert.ok(owedViewOff.includes('id="people-hide-profit"'))
+  assert.ok(owedViewOff.includes("Hide profit"))
+
+  // Default: profit is shown on customer card and expanded paid sale rows
+  app.openCust = "alice"
+  app.renderPeopleList()
+  const peopleNormal = document.getElementById("people-list").innerHTML
+  assert.ok(peopleNormal.includes("$40.00 profit"), "Customer card shows total profit when visible")
+  assert.ok(peopleNormal.includes("$10.00 profit"), "Paid sale row inside customer shows profit when visible")
+  assert.ok(peopleNormal.includes("$35.00"), "Customer card shows amount owed")
+
+  // Turn Hide profit ON: profit disappears on both customer card and paid sale rows, owed remains
+  app.setSalesHideProfit(true)
+  assert.equal(store.get("ledger_hide_profit_v1"), "1")
+  assert.ok(app.vOwed().includes("Profit hidden"))
+  app.renderPeopleList()
+  const peopleHidden = document.getElementById("people-list").innerHTML
+  assert.ok(!/profit/i.test(peopleHidden), "People list must not show profit when hidden")
+  assert.ok(peopleHidden.includes("$35.00"), "Amount owed remains visible")
+  assert.ok(peopleHidden.includes("$65.00"), "Total spent remains visible")
+
+  // Turn Hide profit OFF: profit comes back
+  app.setSalesHideProfit(false)
+  app.renderPeopleList()
+  const peopleRestored = document.getElementById("people-list").innerHTML
+  assert.ok(peopleRestored.includes("$40.00 profit"))
+  assert.ok(peopleRestored.includes("$10.00 profit"))
 })

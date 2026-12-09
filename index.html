@@ -3011,6 +3011,20 @@ var salesPeriodFilter=null; // optional {from, to, label} when jumping from a To
 function salesHideProfitBtnHtml(){
   return ICON.eyeOff+'<span>'+(salesHideProfit?"Profit hidden":"Hide profit")+'</span>';
 }
+function hideProfitBtnHtml(id){
+  return '<button type="button" id="'+id+'" class="profit-toggle'+(salesHideProfit?" on":"")+'" aria-pressed="'+(salesHideProfit?"true":"false")+'">'+salesHideProfitBtnHtml()+'</button>';
+}
+function wireHideProfitBtn(id,onToggle){
+  var btn=$(id);
+  if(!btn)return;
+  btn.addEventListener("click",function(){
+    setSalesHideProfit(!salesHideProfit);
+    btn.classList.toggle("on",salesHideProfit);
+    btn.setAttribute("aria-pressed",salesHideProfit?"true":"false");
+    btn.innerHTML=salesHideProfitBtnHtml();
+    onToggle();
+  });
+}
 function vSales(){
   var bt=backupBannerText();
   var banner=bt?'<div class="banner show"><span class="bn-msg">'+bt+'</span>'+
@@ -3032,7 +3046,7 @@ function vSales(){
     return '<button data-sdfilter="'+g.k+'" class="'+(!salesPeriodFilter&&salesDateFilter===g.k?"on":"")+'">'+g.l+'</button>';}).join("")+'</div>'+
   '<div class="seg sub-seg" id="sales-cseg">'+cSegs.map(function(g){
     return '<button data-scfilter="'+g.k+'" class="'+(salesCatFilter===g.k?"on":"")+'">'+esc(g.l)+'</button>';}).join("")+'</div>'+
-  '<div class="sales-opts"><button type="button" id="sales-hide-profit" class="profit-toggle'+(salesHideProfit?" on":"")+'" aria-pressed="'+(salesHideProfit?"true":"false")+'">'+salesHideProfitBtnHtml()+'</button></div>'+
+  '<div class="sales-opts">'+hideProfitBtnHtml("sales-hide-profit")+'</div>'+
   '<div id="sales-list"></div>';
 }
 function matchesPayFilter(s){
@@ -3190,8 +3204,9 @@ function vOwed(){
       '<div class="tiny">Add a name when you record a sale and that person shows up here.</div></div>';
 
   return head+
-    '<div class="row" style="margin:20px 4px 10px"><div class="sec" style="margin:0">Customers</div>'+
+    '<div class="row" style="margin:20px 4px 10px"><div><div class="sec" style="margin:0">Customers</div>'+
     '<div class="tiny">'+cl.order.length+' '+(cl.order.length===1?"person":"people")+'</div></div>'+
+    hideProfitBtnHtml("people-hide-profit")+'</div>'+
     (cl.order.length>=5?'<div class="toolbar"><input type="text" id="people-search" placeholder="Search people" value="'+esc(peopleQ)+'"></div>':'')+
     '<div id="people-list"></div>';
 }
@@ -3242,7 +3257,7 @@ function renderPeopleList(){
       '<div class="row"><div style="min-width:0">'+
       '<div class="cust-name">'+esc(c.name)+(overLim?'<span class="limit-badge">Over '+money(lim)+' limit</span>':'')+'</div>'+
       '<div class="tiny">'+st.n+' '+(st.n===1?"sale":"sales")+' · '+money(st.spent)+
-        ' · <b class="'+(st.profit>=0?"green":"red")+'">'+money(st.profit)+' profit</b></div>'+
+        (salesHideProfit?'':' · <b class="'+(st.profit>=0?"green":"red")+'">'+money(st.profit)+' profit</b>')+'</div>'+
       '<div class="tiny"'+(lastCol?' style="color:'+lastCol+'"':'')+'>Last bought '+agoLabel(last)+
         ' · '+shortDate(last)+'</div>'+
       (st.owes>0&&st.oldestUn?'<div class="tiny" style="'+(unAgeCol?'color:'+unAgeCol+';font-weight:700':'')+'">Oldest unpaid: '+agoLabel(st.oldestUn)+' ('+shortDate(st.oldestUn)+')</div>':'')+
@@ -3281,9 +3296,9 @@ function renderPeopleList(){
     var shownPaid=custShowAll[k]?paidRows:paidRows.slice(0,PEOPLE_HISTORY);
     var list='<div class="card slist" style="margin-left:12px">'+
       (unpaidRows.length?'<div class="slist-label" style="color:var(--negative)">Unpaid · '+unpaidRows.length+'</div>'+
-        unpaidRows.map(function(g){return saleRowHtml(g,{people:true});}).join(""):'')+
+        unpaidRows.map(function(g){return saleRowHtml(g,{people:true,hideProfit:salesHideProfit});}).join(""):'')+
       (paidRows.length?'<div class="slist-label">Paid · '+paidRows.length+'</div>'+
-        shownPaid.map(function(g){return saleRowHtml(g,{people:true});}).join(""):'')+
+        shownPaid.map(function(g){return saleRowHtml(g,{people:true,hideProfit:salesHideProfit});}).join(""):'')+
       (paidRows.length>shownPaid.length?'<button class="more-btn in-list" data-cust-all="'+esc(k)+'">Show all '+paidRows.length+' paid sales</button>':'')+
       '</div>';
 
@@ -3302,6 +3317,7 @@ function wirePeople(){
   renderPeopleList();
   var inp=$("people-search");
   if(inp)inp.addEventListener("input",renderPeopleList);
+  wireHideProfitBtn("people-hide-profit",renderPeopleList);
   var box=$("people-list");
   if(!box)return;
   var toggle=function(card,refocus){
@@ -6625,14 +6641,7 @@ function wire(){
       cseg.querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x===b);});
       renderSalesList();
     };
-    var hideProfBtn=$("sales-hide-profit");
-    if(hideProfBtn)hideProfBtn.addEventListener("click",function(){
-      setSalesHideProfit(!salesHideProfit);
-      hideProfBtn.classList.toggle("on",salesHideProfit);
-      hideProfBtn.setAttribute("aria-pressed",salesHideProfit?"true":"false");
-      hideProfBtn.innerHTML=salesHideProfitBtnHtml();
-      renderSalesList();
-    });
+    wireHideProfitBtn("sales-hide-profit",renderSalesList);
     var salesBackupNow=$("sales-backup-now");
     if(salesBackupNow)salesBackupNow.addEventListener("click",function(){
       tab="backup";render();
