@@ -324,6 +324,12 @@ nav button.on svg{background:var(--accent-bg)}
 .result-sum{display:flex;justify-content:space-between;align-items:baseline;gap:10px;background:var(--surface);
   border:1px solid var(--border);border-radius:12px;padding:10px 13px;margin:8px 0 4px;font-size:12.5px;color:var(--text-secondary);font-weight:600}
 .result-sum b{color:var(--text)}
+.sales-opts{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 4px}
+.profit-toggle{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;
+  border:1px solid var(--border);background:var(--surface);color:var(--text-secondary);
+  font-size:12px;font-weight:700;min-height:32px}
+.profit-toggle svg{width:15px;height:15px;flex-shrink:0}
+.profit-toggle.on{color:var(--accent-hover);border-color:var(--accent-border);background:var(--accent-bg)}
 
 /* ---- sale rows (Sales + People) ---- */
 .day-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:18px 4px 8px}
@@ -1030,7 +1036,8 @@ var ICON=(function(){
     help:s('<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.85.85c0 1.7-2.45 2.2-2.45 3.6"/><circle cx="12" cy="17" r=".6" fill="currentColor"/>'),
     x:s('<path d="M6 6l12 12M18 6L6 18"/>'),
     card:s('<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h3"/>'),
-    shield:s('<path d="M12 3l7 3v5.5c0 4.3-3 7.7-7 9.5-4-1.8-7-5.2-7-9.5V6z"/><path d="M9 12l2.2 2.2L15.5 10"/>')
+    shield:s('<path d="M12 3l7 3v5.5c0 4.3-3 7.7-7 9.5-4-1.8-7-5.2-7-9.5V6z"/><path d="M9 12l2.2 2.2L15.5 10"/>'),
+    eyeOff:s('<path d="M17.94 17.94A10.94 10.94 0 0 1 12 18c-6.5 0-10-6-10-6a21.8 21.8 0 0 1 5.06-5.94M9.9 4.24A10.7 10.7 0 0 1 12 4c6.5 0 10 6 10 6a21.7 21.7 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><path d="M2 2l20 20"/>')
   };
 })();
 
@@ -1041,6 +1048,14 @@ var pendingDelete=null;
 
 var salesSearchQ="";
 var salesSortDesc=true;
+var SALES_HIDE_PROFIT_KEY="ledger_hide_profit_v1";
+function getSalesHideProfit(){try{return localStorage.getItem(SALES_HIDE_PROFIT_KEY)==="1";}catch(e){return false;}}
+function setSalesHideProfit(on){
+  salesHideProfit=!!on;
+  if(demo)return;
+  try{localStorage.setItem(SALES_HIDE_PROFIT_KEY,salesHideProfit?"1":"0");}catch(e){}
+}
+var salesHideProfit=getSalesHideProfit();
 var editingItemId=null;
 
 var LEDGER_EXPORT_KEY="ledger_lastexport_v1";
@@ -2790,17 +2805,18 @@ function saleRowHtml(g,o){
   var right='<div class="srow-amt"><div class="srow-rev">'+money(o.people&&unpaid?left:g.rev)+'</div>'+
     (o.people&&unpaid
       ?'<div class="srow-act">'+settleBtns("data-settle",g.key,["Cash","E-Pay"])+'</div>'
-      :'<div class="srow-prof '+(g.prof>=0?"green":"red")+'">'+money(g.prof)+' profit</div>')+'</div>';
+      :(o.hideProfit?'':'<div class="srow-prof '+(g.prof>=0?"green":"red")+'">'+money(g.prof)+' profit</div>'))+'</div>';
   var row=o.people
     ?'<div class="srow static">'
     :'<div class="srow" role="button" tabindex="0" aria-expanded="'+(o.open?"true":"false")+'" data-srow="'+esc(g.key)+'">';
   return '<div class="sitem'+(o.open?' open':'')+'" data-sitem="'+esc(g.key)+'">'+row+
     '<div class="srow-main"><div class="srow-title">'+saleTitle(g)+'</div>'+
     '<div class="srow-sub">'+bits.join(" · ")+'</div>'+owed+'</div>'+right+'</div>'+
-    (o.open?saleDetailHtml(g):'')+'</div>';
+    (o.open?saleDetailHtml(g,o):'')+'</div>';
 }
 // What an expanded row shows: the numbers behind the sale, then its actions.
-function saleDetailHtml(g){
+function saleDetailHtml(g,o){
+  o=o||{};
   var s=g.s,d=new Date(s.date),unpaid=isUnpaidSale(s),t=timeOf(d);
   var off=cents(g.lines.reduce(function(a,l){return a+(l.off||0);},0));
   var facts;
@@ -2809,8 +2825,8 @@ function saleDetailHtml(g){
     facts='<div class="sd-lines">'+g.lines.map(function(l){
       var lb=saleBulk(l);
       return '<div class="sd-line"><div class="sd-l-main"><div class="sd-l-name">'+qtyName(l)+'</div>'+
-        '<div class="sd-l-sub"><span>'+money(l.price)+' each · cost '+money(l.cost)+(lb?' · '+wSmall(lb.g)+' off stock':'')+'</span>'+catTagHtml(l.cat)+'</div></div>'+
-        '<div class="sd-l-amt"><b>'+money(l.rev)+'</b><div class="'+(l.prof>=0?"green":"red")+'">'+money(l.prof)+' profit</div></div></div>';
+        '<div class="sd-l-sub"><span>'+money(l.price)+' each'+(o.hideProfit?'':' · cost '+money(l.cost))+(lb?' · '+wSmall(lb.g)+' off stock':'')+'</span>'+catTagHtml(l.cat)+'</div></div>'+
+        '<div class="sd-l-amt"><b>'+money(l.rev)+'</b>'+(o.hideProfit?'':'<div class="'+(l.prof>=0?"green":"red")+'">'+money(l.prof)+' profit</div>')+'</div></div>';
     }).join("")+
     (off>0?'<div class="sd-line sd-off"><span>Discount, split across the items</span><b>−'+money(off)+'</b></div>':'')+
     '</div>';
@@ -2820,7 +2836,7 @@ function saleDetailHtml(g){
     facts='<div class="sd-facts">'+
       '<span>Sold</span><b>'+fmtQty(s.qty)+' × '+money(s.price)+'</b>'+
       (off>0?'<span>Discount</span><b>−'+money(off)+'</b>':'')+
-      '<span>Your cost</span><b>'+money(s.cost)+' each</b>'+
+      (o.hideProfit?'':'<span>Your cost</span><b>'+money(s.cost)+' each</b>')+
       '<span>Category</span><b>'+esc(cat)+'</b>'+
       (sb?'<span>Off stock</span><b>'+wSmall(sb.g)+' of '+esc(bulkName(sb.b))+'</b>':'')+'</div>';
   }
@@ -2858,7 +2874,7 @@ function refreshSaleItem(key){
   var el=byData($("sales-list"),"sitem",key);
   var lines=saleLines(key);
   if(!el||!lines.length)return null;
-  el.outerHTML=saleRowHtml(groupSales(lines)[0],{open:openSale===key});
+  el.outerHTML=saleRowHtml(groupSales(lines)[0],{open:openSale===key,hideProfit:salesHideProfit});
   return byData($("sales-list"),"sitem",key);
 }
 function toggleSale(id,keepFocus){
@@ -2992,6 +3008,9 @@ var salesPayFilter="all";
 var salesCatFilter="all";
 var salesDateFilter="all";
 var salesPeriodFilter=null; // optional {from, to, label} when jumping from a Totals category row
+function salesHideProfitBtnHtml(){
+  return ICON.eyeOff+'<span>'+(salesHideProfit?"Profit hidden":"Hide profit")+'</span>';
+}
 function vSales(){
   var bt=backupBannerText();
   var banner=bt?'<div class="banner show"><span class="bn-msg">'+bt+'</span>'+
@@ -3013,6 +3032,7 @@ function vSales(){
     return '<button data-sdfilter="'+g.k+'" class="'+(!salesPeriodFilter&&salesDateFilter===g.k?"on":"")+'">'+g.l+'</button>';}).join("")+'</div>'+
   '<div class="seg sub-seg" id="sales-cseg">'+cSegs.map(function(g){
     return '<button data-scfilter="'+g.k+'" class="'+(salesCatFilter===g.k?"on":"")+'">'+esc(g.l)+'</button>';}).join("")+'</div>'+
+  '<div class="sales-opts"><button type="button" id="sales-hide-profit" class="profit-toggle'+(salesHideProfit?" on":"")+'" aria-pressed="'+(salesHideProfit?"true":"false")+'">'+salesHideProfitBtnHtml()+'</button></div>'+
   '<div id="sales-list"></div>';
 }
 function matchesPayFilter(s){
@@ -3061,12 +3081,17 @@ function renderSalesList(){
   var groups=groupSales(sorted);
   var sumHtml="";
   if(narrowed){
-    var fr=filtered.reduce(function(a,s){return a+s.rev;},0),fp=filtered.reduce(function(a,s){return a+s.prof;},0);
-    var fo=filtered.reduce(function(a,s){return a+owedOf(s);},0);
-    sumHtml='<div class="result-sum"><span>'+groups.length+' '+(groups.length===1?"sale":"sales")+'</span>'+
-      (salesPayFilter==="debt"
-        ?'<span><b class="red">'+money(fo)+'</b> still owed</span></div>'
-        :'<span><b>'+money(fr)+'</b> · <b class="'+(fp>=0?"green":"red")+'">'+money(fp)+'</b> profit</span></div>');
+    var fr=cents(filtered.reduce(function(a,s){return a+s.rev;},0)),fp=cents(filtered.reduce(function(a,s){return a+s.prof;},0));
+    var fo=cents(filtered.reduce(function(a,s){return a+owedOf(s);},0));
+    var rightSum;
+    if(salesPayFilter==="debt"){
+      rightSum='<span><b class="red">'+money(fo)+'</b> still owed</span>';
+    }else if(salesHideProfit){
+      rightSum='<span><b>'+money(fr)+'</b>'+(fo>0?' · <b class="red">'+money(fo)+'</b> still owed':'')+'</span>';
+    }else{
+      rightSum='<span><b>'+money(fr)+'</b> · <b class="'+(fp>=0?"green":"red")+'">'+money(fp)+'</b> profit</span>';
+    }
+    sumHtml='<div class="result-sum"><span>'+groups.length+' '+(groups.length===1?"sale":"sales")+'</span>'+rightSum+'</div>';
   }
   // Grouped by calendar day, year included (Oct 7 2020 and Oct 7 2026 used to land in one group).
   var days={},order=[];
@@ -3077,11 +3102,22 @@ function renderSalesList(){
   var html=sumHtml,shown=0;
   for(var i=0;i<order.length&&shown<salesLimit;i++){
     var rows=days[order[i]];
-    var rev=rows.reduce(function(a,g){return a+g.rev;},0);
-    var prof=rows.reduce(function(a,g){return a+g.prof;},0);
+    var rev=cents(rows.reduce(function(a,g){return a+g.rev;},0));
+    var prof=cents(rows.reduce(function(a,g){return a+g.prof;},0));
+    var dayRight;
+    if(salesHideProfit){
+      if(salesPayFilter==="debt"){
+        var dayOwed=cents(rows.reduce(function(a,g){return a+g.lines.reduce(function(x,l){return x+owedOf(l);},0);},0));
+        dayRight='<b class="red">'+money(dayOwed)+'</b> owed';
+      }else{
+        dayRight=money(rev);
+      }
+    }else{
+      dayRight=money(rev)+' · <b class="'+(prof>=0?"green":"red")+'">'+money(prof)+'</b>';
+    }
     html+='<div class="day-head"><div class="sec">'+esc(dayHeading(order[i]))+'</div>'+
-      '<div class="tiny">'+money(rev)+' · <b class="'+(prof>=0?"green":"red")+'">'+money(prof)+'</b></div></div>'+
-      '<div class="card slist">'+rows.map(function(g){return saleRowHtml(g,{open:openSale===g.key});}).join("")+'</div>';
+      '<div class="tiny">'+dayRight+'</div></div>'+
+      '<div class="card slist">'+rows.map(function(g){return saleRowHtml(g,{open:openSale===g.key,hideProfit:salesHideProfit});}).join("")+'</div>';
     shown+=rows.length;
   }
   var left=groups.length-shown;
@@ -6149,7 +6185,7 @@ function demoExit(){
   cancelUndo();closeSheet();closeHelp();
   balLabelsArr=demoReal.labels;balHiddenArr=normHidden(demoReal.hidden);
   db=demoReal.db;balData=demoReal.bal;balBase=demoReal.base;f=demoReal.f;
-  demo=false;demoReal=null;formSid++;resetViewState();
+  demo=false;demoReal=null;formSid++;salesHideProfit=getSalesHideProfit();resetViewState();
   if(f.items.some(function(x){return x.id;}))resetForm(); // was in the middle of editing a sale: start clean
   if(!balBase)balSetBase(balLatestEntry());
   // With a PIN set, your real numbers come back behind the lock.
@@ -6589,6 +6625,14 @@ function wire(){
       cseg.querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x===b);});
       renderSalesList();
     };
+    var hideProfBtn=$("sales-hide-profit");
+    if(hideProfBtn)hideProfBtn.addEventListener("click",function(){
+      setSalesHideProfit(!salesHideProfit);
+      hideProfBtn.classList.toggle("on",salesHideProfit);
+      hideProfBtn.setAttribute("aria-pressed",salesHideProfit?"true":"false");
+      hideProfBtn.innerHTML=salesHideProfitBtnHtml();
+      renderSalesList();
+    });
     var salesBackupNow=$("sales-backup-now");
     if(salesBackupNow)salesBackupNow.addEventListener("click",function(){
       tab="backup";render();
