@@ -39,6 +39,7 @@ The Quick pick picture has the Plates filter on, so Rib plate and Chicken plate 
 - **Close shift.** Count each category's cash against what Ledger expects.
 - **Stock.** Tell it how many you have. The count comes down as you sell, and a dot shows when you're low.
 - **Splits that add up.** A split sale is divided in whole cents, so the parts come back to the exact total.
+- **Hide profit.** A toggle on Sales and on People hides the profit figures.
 - **A PIN,** if you want the page locked when you set the phone down. A forgotten PIN cannot be recovered, so keep a backup.
 
 You can also rename categories, hide ones you don't use, and switch between a dark theme and a light one.
@@ -96,11 +97,12 @@ Use a local server rather than double-clicking `index.html`. The offline cache i
 ## Tests
 
 ```sh
+for f in tests/check_*.mjs; do node "$f"; done   # dates and CSV import, money math, Hide profit, lookup maps
 node --test tests/property_check.mjs
 python3 tests/verify_invariants.py
 ```
 
-These check that money splits stay exact to the penny. The Python script needs [Z3](https://github.com/Z3Prover/z3) (`pip install z3-solver`).
+CI runs the first two on every push. The property tests and the Python script check that money splits stay exact to the penny. The Python script needs [Z3](https://github.com/Z3Prover/z3) (`pip install z3-solver`).
 
 ## License
 
