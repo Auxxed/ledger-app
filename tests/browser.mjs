@@ -57,10 +57,22 @@ before(async () => {
 })
 
 after(async () => {
+  if (chrome && chrome.exitCode === null) {
+    const gone = new Promise(r => chrome.once("exit", r))
+    // Ask Chrome to close itself and its helpers; stop it if it doesn't.
+    if (socket?.readyState === WebSocket.OPEN) send("Browser.close").catch(() => {})
+    else chrome.kill()
+    const stop = setTimeout(() => chrome.kill("SIGKILL"), 5000)
+    await gone; clearTimeout(stop)
+  }
   socket?.close()
-  if (chrome && chrome.exitCode === null) { const gone = new Promise(r => chrome.once("exit", r)); chrome.kill(); await gone }
   server?.close(); server?.closeAllConnections()
-  if (profile) fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
+  // Helpers can still be writing here for a moment after Chrome has gone.
+  for (let i = 0; profile; i++) {
+    try { fs.rmSync(profile, { recursive: true, force: true }); break }
+    catch (e) { if (i === 50) { console.error("Left behind: " + profile + " (" + e.code + ")"); break } }
+    await sleep(100)
+  }
 })
 
 // A fresh phone: its own empty storage. store = localStorage to start with.
