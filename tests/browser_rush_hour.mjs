@@ -1,0 +1,188 @@
+// New sale and Close shift, used the way you would with a line of customers: real taps at phone size.
+import { describe, test } from "node:test"
+import assert from "node:assert/strict"
+import fs from "node:fs"
+import { phone } from "./browser.mjs"
+
+const read = f => fs.readFileSync(new URL("./fixtures/" + f, import.meta.url), "utf8")
+const old = JSON.parse(read("book-1.9.2.json")), NUMBERS = read("numbers.js")
+// The same book without the half-typed sale
+const { ledger_draft_v1: draft, ...book } = old.store
+const store = { ...book, ledger_recap_enabled_v1: "0", ledger_seen_version_v1: "1.10.0" }
+const item = name => `[data-preset="${JSON.parse(book["ledger.v2"]).items.find(i => i.name === name).id}"]`
+const last = (p, n = 1) => p.ev(`db.sales.slice(0,${n}).map(s=>[s.name,s.qty,s.rev,s.pay])`)
+
+describe("rush hour", { concurrency: 4 }, () => {
+  test("a book and a backup from 1.9.2 open with every number unchanged", async () => {
+    assert.equal(old.madeWith, "1.9.2")
+    await phone({ store: old.store }, async p => {
+      assert.deepEqual(JSON.parse(await p.ev(NUMBERS)), old.numbers)
+      assert.deepEqual(await p.ev(`JSON.parse(localStorage.getItem("ledger.v2"))`), JSON.parse(book["ledger.v2"]), "the saved book itself is untouched")
+      assert.deepEqual(await p.ev(`[f.items[0].name,f.items[0].price,f.note]`), ["Hot sauce", "5.25", "left open"], "a half-typed sale survives the update")
+    })
+    await phone({}, async p => {
+      await p.ev(`tab="backup";prepareRestore(${JSON.stringify(old.backup)})`)
+      await p.tap("#bk-restore-go")
+      assert.deepEqual(JSON.parse(await p.ev(NUMBERS)), old.numbers)
+    })
+  })
+
+  test("every Quick pick item is on screen, and buttons don't move when tapped", () => phone({ store }, async p => {
+    const ids = await p.ev(`[...document.querySelectorAll("[data-preset]")].map(b=>b.dataset.preset)`)
+    assert.equal(ids.length, 8)
+    const where = () => p.ev(`[...document.querySelectorAll("[data-preset]")].map(b=>{const r=b.getBoundingClientRect();return [r.left,r.top,r.width,r.height].map(Math.round)})`)
+    const before = await where()
+    for (const id of ids) assert.ok((await p.box(`[data-preset="${id}"]`)).reachable, id + " needs scrolling")
+    for (const b of before) assert.ok(b[0] >= 0 && b[0] + b[2] <= 390 && b[3] >= 44, "too small or off the side: " + b)
+    for (const id of ids) await p.tap(`[data-preset="${id}"]`)
+    assert.deepEqual(await where(), before)
+  }))
+
+  test("a long menu shows the best sellers first, with a button for the rest", () => phone({ store }, async p => {
+    await p.ev(`for(let i=0;i<20;i++)db.items.push({id:"x"+i,name:"Extra "+i,cost:1,price:2,cat:0});render()`)
+    assert.equal(await p.ev(`document.querySelectorAll("[data-preset]").length`), 12)
+    await p.tap("#qp-more")
+    assert.equal(await p.ev(`document.querySelectorAll("[data-preset]").length`), 28)
+  }))
+
+  test("three items take four taps; tapping one again adds another", () => phone({ store }, async p => {
+    for (const n of ["Rib plate", "Lemonade", "Chips"]) await p.tap(item(n))
+    await p.tap("#go")
+    assert.equal(p.taps, 4)
+    assert.deepEqual((await last(p, 3)).sort(), [["Chips", 1, 2, "cash"], ["Lemonade", 1, 4, "cash"], ["Rib plate", 1, 18, "cash"]])
+    assert.equal(await p.ev(`new Set(db.sales.slice(0,3).map(s=>s.grp)).size`), 1, "saved as one sale")
+
+    await p.tap(item("Bottled water")); await p.tap(item("Bottled water"))
+    assert.equal(await p.text(".qp-n"), "2")
+    assert.equal(await p.ev(`f.items.length`), 1)
+    await p.tap("[data-line-inc]"); await p.tap("[data-line-dec]"); await p.tap("#go")
+    assert.deepEqual(await last(p), [["Bottled water", 2, 4, "cash"]])
+  }))
+
+  test("a changed price gets its own line, and a mis-tap can be taken off and put back", () => phone({ store }, async p => {
+    await p.tap(item("Rib plate"))
+    await p.tap("[data-line]"); await p.type("#i-price", "15")
+    await p.tap(item("Rib plate"))
+    assert.deepEqual(await p.ev(`f.items.map(x=>[x.name,x.qty,x.price])`), [["Rib plate", "1", "15"], ["Rib plate", "1", "18"]])
+    await p.tap('[data-line-dec="1"]'); await p.tap('[data-line-dec="0"]')
+    assert.equal(await p.text("#o-rev"), "$0.00")
+    await p.tap("#undoBtn")
+    assert.deepEqual(await p.ev(`f.items.map(x=>[x.name,x.price])`), [["Rib plate", "15"]])
+  }))
+
+  test("typing an item in still works, and bulk sizes come off the supply", () => phone({ store }, async p => {
+    await p.tap("#add-line")
+    assert.equal(await p.ev("document.activeElement.id"), "i-name")
+    await p.type("#i-name", "Gift card"); await p.type("#i-price", "25"); await p.type("#i-cost", "25")
+    await p.tap(item("Chips")); await p.tap("#go")
+    assert.deepEqual((await last(p, 2)).sort(), [["Chips", 1, 2, "cash"], ["Gift card", 1, 25, "cash"]])
+    const was = await p.ev("bulkLeft(db.bulk[0])")
+    await p.tap('[data-bz="0"]'); await p.tap('[data-bz="0"]'); await p.tap("#go")
+    assert.equal(await p.ev("bulkLeft(db.bulk[0])"), was - 56)
+  }))
+
+  test("the next sale is always Cash", () => phone({ store }, async p => {
+    for (const pay of ["epay", "split", "debt"]) {
+      await p.tap(item("Rib plate")); await p.tap(`[data-pay=${pay}]`)
+      if (pay === "split") { await p.type("#i-sc", "10"); await p.tap("#split-fill") }
+      if (pay === "debt") await p.tap("[data-custpick]")
+      await p.tap("#go")
+      assert.equal(await p.ev("f.pay"), "cash", "after " + pay)
+    }
+    await p.tap(item("Chicken plate")); await p.tap("#go")
+    assert.deepEqual(await last(p), [["Chicken plate", 1, 13, "cash"]])
+  }))
+
+  test("change to give back stays up after recording and covers nothing", () => phone({ store }, async p => {
+    await p.tap(item("Rib plate"))
+    assert.ok((await p.box('[data-tend="20.00"]')).reachable, "the $20 button is on screen")
+    await p.tap('[data-tend="20.00"]')
+    assert.match(await p.text("#tend-out"), /\$2\.00/)
+    await p.tap("#go")
+    assert.equal(await p.text("#undoBig"), "Give back $2.00")
+    // Straight on to the next customer, with the bar still showing
+    await p.tap(item("Chicken plate"))
+    assert.equal(await p.text("#undoBig"), "Give back $2.00")
+    for (const s of [item("Cookie"), "[data-pay=epay]", "[data-pay=split]", '[data-tend="20.00"]', "#go", "#undoBtn"])
+      assert.ok((await p.box(s)).reachable, s + " is covered")
+    await p.tap("#go")
+    assert.equal(await p.text("#undoBig"), "", "no change on an exact sale")
+    await p.tap("#undoBtn")
+    assert.deepEqual(await p.ev("f.items.map(x=>x.name)"), ["Chicken plate"], "Undo puts the sale back in the form")
+  }))
+
+  test("buttons used in a rush are big enough for a thumb", () => phone({ store }, async p => {
+    await p.tap(item("Rib plate")); await p.tap('[data-tend="20.00"]')
+    const small = `[...document.querySelectorAll("[data-tend],[data-line-dec],[data-line-inc],#go,#undoBtn,[data-preset]")].filter(b=>b.getClientRects().length).map(b=>[b.id||b.innerText,b.offsetWidth,b.offsetHeight]).filter(b=>b[1]<40||b[2]<44)`
+    assert.deepEqual(await p.ev(small), [])
+    await p.tap("#go")
+    assert.deepEqual(await p.ev(small), [])
+  }))
+
+  test("Hide profit covers New sale", () => phone({ store: { ...store, ledger_hide_profit_v1: "1" } }, async p => {
+    await p.tap(item("Rib plate"))
+    assert.doesNotMatch(await p.text("body"), /profit/i)
+    await p.tap("[data-line]")
+    assert.equal(await p.ev(`getComputedStyle(document.querySelector("#i-cost")).webkitTextSecurity`), "disc")
+    await p.type("#i-price", "17")
+    assert.doesNotMatch(await p.text("body"), /profit/i)
+    await p.tap("#go")
+    assert.doesNotMatch(await p.text("body"), /profit/i)
+    assert.deepEqual(await p.ev("[db.sales[0].cost,db.sales[0].prof]"), [8, 9], "it's still worked out and saved")
+  }))
+
+  test("Close shift: a drawer $5 short, with no guessing which stack", () => phone({ store }, async p => {
+    const was = await p.ev("balDisplay()"), total = await p.ev("totalOf(balDisplay())"), reup = await p.ev("balBreakdown(2)")
+    await p.tap("nav [data-t=balance]"); await p.tap("#bal-shift-close"); await p.tap("[data-sc-mode=drawer]")
+    await p.tap("#sc-save")
+    assert.ok(await p.box("#sd-in"), "an empty count isn't saved")
+    await p.type("#sd-in", (total - 5).toFixed(2))
+    assert.match(await p.text("#sd-diff"), /\$5\.00 short/)
+    await p.tap("#sc-save")
+    assert.deepEqual(await p.ev("balDisplay()"), { ...was, cash: was.cash - 5 }, "it comes out of Profit")
+    assert.deepEqual(await p.ev("balBreakdown(2)"), reup, "Reup still knows what was cost and what was profit")
+    assert.match(await p.ev("balLatestEntry(true).n"), /\$5\.00 short.*whole drawer.*from Profit/)
+    await p.tap("#undoBtn")
+    assert.deepEqual(await p.ev("balDisplay()"), was)
+    await p.tap("#bal-shift-close")
+    assert.ok(await p.box("#sd-in"), "it remembers how you count")
+    await p.tap("[data-sc-mode=cat]")
+    assert.ok(await p.box('[data-sc-in="c"]'), "counting by category is still there")
+  }))
+
+  test("a drawer difference always lands on the exact cent", () => phone({ store }, async p => {
+    const bad = await p.ev(`(()=>{let seed=7;const rnd=n=>{seed=(seed*16807)%2147483647;return seed%n},bad=[];
+      for(let i=0;i<4000;i++){const s={a:rnd(9e4)/100,b:rnd(3)?rnd(9e4)/100:0,c:rnd(9e4)/100,cash:rnd(3)?rnd(5e4)/100:0};
+        const exp=cents(s.a+s.b+s.c+s.cash),n=rnd(4)?rnd(3e5)/100:cents(exp-0.01*rnd(500));if(n<0)continue;
+        const o=drawerAdjust(s,n,["a","b","c","cash"][rnd(4)]),v=Object.values(o);
+        if(cents(v.reduce((x,y)=>x+y,0))!==n||v.some(x=>x<0||x!==cents(x)))bad.push([s,n,o]);}
+      return bad.slice(0,3)})()`)
+    assert.deepEqual(bad, [])
+  }))
+
+  test("one 8 PM timer, however many items are added", () => phone({ store,
+    init: `window.minuteTimers=0;{const real=window.setInterval;window.setInterval=(f,ms,...a)=>{if(ms===60000)minuteTimers++;return real(f,ms,...a)}}` }, async p => {
+    assert.equal(await p.ev("minuteTimers"), 1)
+    for (const n of ["Rib plate", "Lemonade", "Chips"]) await p.tap(item(n))
+    await p.tap("#add-line")
+    assert.equal(await p.ev("minuteTimers"), 1)
+    // At 8 PM it turns up on its own, but not in the middle of a sale
+    await p.ev(`localStorage.setItem("ledger_recap_enabled_v1","1");window.isAfter8PM=()=>true;document.activeElement.blur();recapTick()`)
+    assert.equal(await p.box("#daily-recap-card"), null)
+    await p.ev(`resetForm();render();document.querySelector("#daily-recap-card")?.remove();recapTick()`)
+    assert.ok(await p.box("#daily-recap-card"))
+    await p.tap("#recap-shift-close")
+    assert.ok(await p.box("#sc-save"))
+  }))
+
+  test("editing an old sale still works, including adding an item to it", () => phone({ store }, async p => {
+    const key = await p.ev(`saleKey(db.sales.find(s=>s.pay==="cash"&&!s.grp&&!s.bk))`), n = await p.ev("db.sales.length")
+    await p.ev(`startEdit(${JSON.stringify(key)})`)
+    assert.equal(await p.box("[data-preset]"), null, "Quick pick can't overwrite a saved item")
+    await p.tap("#add-line"); await p.tap(item("Hot sauce")); await p.tap("#go")
+    assert.equal(await p.ev("db.sales.length"), n + 1)
+    assert.equal(await p.ev(`saleLines(${JSON.stringify(key)}).length`), 2)
+    await p.tap("#undoBtn")
+    assert.equal(await p.ev("db.sales.length"), n)
+  }))
+})

@@ -24,3 +24,5 @@ jobs:
             node "$f"
             echo "::endgroup::"
           done
+      - name: Run browser tests
+        run: node --test tests/browser_rush_hour.mjs

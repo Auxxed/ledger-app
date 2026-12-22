@@ -4,7 +4,7 @@ A sales book for the hour you're actually selling. A booth, a pop-up, a food sta
 
 No account and no subscription. After one visit it opens with no connection. The book stays in the browser on that device.
 
-**Try it:** [auxxed.github.io/ledger-app](https://auxxed.github.io/ledger-app/) (Ledger 1.9.2)
+**Try it:** [auxxed.github.io/ledger-app](https://auxxed.github.io/ledger-app/) (Ledger 1.10.0)
 
 On a fresh open, tap **See it with sample data**. That fills the app with a made-up stand so you can click around. Your own numbers are not touched, and nothing you do in the demo is saved.
 
@@ -13,7 +13,7 @@ The pictures below are that sample data only. The yellow bar means you're lookin
 <table>
   <tr>
     <td><img src="docs/sample-totals.png" alt="Sample totals for the month, with cash and E-Pay kept separate" width="320"></td>
-    <td><img src="docs/sample-quick-pick.png" alt="New sale with Quick pick filtered to the sample Plates" width="320"></td>
+    <td><img src="docs/sample-quick-pick.png" alt="New sale with three sample items picked and the change due from a $50 bill" width="320"></td>
   </tr>
   <tr>
     <td><img src="docs/sample-sales.png" alt="Sample sales grouped by day, including cash, E-Pay, and an unpaid sale" width="320"></td>
@@ -21,7 +21,7 @@ The pictures below are that sample data only. The yellow bar means you're lookin
   </tr>
 </table>
 
-The Quick pick picture has the Plates filter on, so Rib plate and Chicken plate fit on screen. The sample menu also has drinks and snacks.
+The Quick pick picture shows an order for a rib plate, a lemonade, and chips, paid with a $50.
 
 ## Who it's for
 
@@ -31,15 +31,16 @@ The Quick pick picture has the Plates filter on, so Rib plate and Chicken plate 
 
 ## What you can do
 
-- **Quick pick.** Items you sell often sit at the top of New sale. Tap one, set the qty, and record it as cash, E-Pay, unpaid, or a split. Cash sales have an optional change calculator.
+- **Quick pick.** The items you sell sit at the top of New sale as buttons. Tap one to add it, tap again for another, and record the sale as cash, E-Pay, unpaid, or a split. Every new sale starts on Cash.
+- **Change.** Tap what they handed you, and the change to give back stays on screen in large numbers after you record the sale.
 - **Sales.** Every sale, grouped by day. Search, and filter by how it was paid, the date, or the category.
 - **People.** Customers by name, what they still owe, partial payments, and a short note.
 - **Totals.** Week, month, or year. Cash and E-Pay stay separate. Category totals, expenses, and what's left over after them.
 - **Balance.** Physical cash split by category, profit on its own, and an E-Pay wallet. Move cash between stacks, Reup a stack back to $0, or take profit out.
-- **Close shift.** Count each category's cash against what Ledger expects.
+- **Close shift.** Count the whole drawer as one total, or each category's cash on its own, against what Ledger expects.
 - **Stock.** Tell it how many you have. The count comes down as you sell, and a dot shows when you're low.
 - **Splits that add up.** A split sale is divided in whole cents, so the parts come back to the exact total.
-- **Hide profit.** A toggle on Sales and on People hides the profit figures.
+- **Hide profit.** A toggle on Sales and on People hides the profit figures there and on New sale.
 - **A PIN,** if you want the page locked when you set the phone down. A forgotten PIN cannot be recovered, so keep a backup.
 
 You can also rename categories, hide ones you don't use, and switch between a dark theme and a light one.
@@ -99,10 +100,11 @@ Use a local server rather than double-clicking `index.html`. The offline cache i
 ```sh
 for f in tests/check_*.mjs; do node "$f"; done   # dates and CSV import, money math, Hide profit, lookup maps
 node --test tests/property_check.mjs
+node --test tests/browser_rush_hour.mjs   # taps through New sale and Close shift in headless Chrome or Chromium
 python3 tests/verify_invariants.py
 ```
 
-CI runs the first two on every push. The property tests and the Python script check that money splits stay exact to the penny. The Python script needs [Z3](https://github.com/Z3Prover/z3) (`pip install z3-solver`).
+CI runs the first three on every push to main and on pull requests. The browser test also opens a sample book made in 1.9.2 and checks that every number still matches. The property tests and the Python script check that money splits stay exact to the penny. The Python script needs [Z3](https://github.com/Z3Prover/z3) (`pip install z3-solver`).
 
 ## License
 

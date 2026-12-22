@@ -197,6 +197,35 @@ nav button.on svg{background:var(--accent-bg)}
 .add-line svg{width:18px;height:18px}
 .add-line:active{background:var(--surface-alt)}
 .lines+.add-line{margin-top:10px}
+/* Quick pick: every item on screen as a button, no sideways scrolling */
+.qp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:7px;margin-bottom:12px}
+@media (min-width:520px){.qp-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:374px){.qp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.line-open .line-sub{overflow:hidden}
+.qp-grid button{position:relative;min-height:56px;padding:6px 5px 6px 12px;border-radius:12px;border:1px solid var(--border-strong);background:var(--field);
+  color:var(--text);text-align:left;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.qp-bar{position:absolute;left:5px;top:10px;bottom:10px;width:3px;border-radius:2px}
+.qp-grid button.on{background:var(--accent-bg);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.qp-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:13.5px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+.qp-sub{font-size:12px;font-weight:600;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qp-n{position:absolute;top:-6px;right:-5px;min-width:21px;height:21px;padding:0 5px;border-radius:11px;background:var(--accent);color:#fff;
+  font-size:12.5px;font-weight:800;line-height:21px;text-align:center;font-variant-numeric:tabular-nums}
+.qp-more{display:block;width:100%;min-height:40px;margin:-4px 0 10px;border:none;background:none;color:var(--accent-hover);font-size:13px;font-weight:700}
+.chips.qp button .qp-n{position:static;display:inline-block;margin-left:7px}
+.line .line-step{flex-shrink:0;align-self:center;width:112px;margin-right:4px}
+.line-step span{flex:1;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums}
+.line-step svg{width:15px;height:15px}
+.line-step+.line-amt{align-self:center;min-width:56px;text-align:right;padding-right:11px}
+.line-warn{font-size:12.5px;line-height:1.4;color:var(--text-secondary);margin:-3px 4px 0}
+/* Hide profit: your cost shows as dots until you tap into it */
+input.masked:not(:focus){-webkit-text-security:disc}
+.sc-mode{margin:10px 0 8px}
+.sc-mode button{flex:1;min-height:44px;text-align:center;justify-content:center}
+#sheet-body label[for=sc-note]{margin-top:14px}
+.lab-row .add-inline{min-height:40px;margin:-8px 0}
+#sc-drawer .sheet-lead{margin-bottom:10px}
+#sd-fix .check-row{margin:14px 0 4px}
+#sd-stack-lab{margin-top:10px}
 /* Quick pick scrolls right to the edge of its box */
 .chips.qp{margin-left:-17px;margin-right:-17px;padding-left:17px;padding-right:17px}
 .line.act .chips.qp{margin-left:-12px;margin-right:-12px;padding-left:12px;padding-right:12px}
@@ -593,7 +622,8 @@ details.more>summary .set-desc{margin:2px 0 0}
   background:var(--surface-alt);border:1px solid var(--border-strong);border-radius:12px;padding:11px 14px;font-size:13px;color:var(--text);
   align-items:center;justify-content:space-between;gap:10px;z-index:60;box-shadow:0 8px 24px rgba(0,0,0,0.5)}
 .toast.show{display:flex}
-.toast button{background:none;border:none;color:var(--accent-hover);font-weight:700;font-size:13.5px;width:auto;flex-shrink:0;padding:4px 2px}
+.toast button{background:none;border:none;color:var(--accent-hover);font-weight:700;font-size:14.5px;width:auto;flex-shrink:0;min-width:56px;min-height:44px;margin:-8px -8px -8px 0;padding:4px 8px}
+body[data-tab="new"] .toast button{margin:0}
 
 /* ---- lock screen keypad ---- */
 .lock{min-height:calc(100vh - 200px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 0;text-align:center}
@@ -685,9 +715,12 @@ details.more>summary .set-desc{margin:2px 0 0}
 .wn-list li:first-child{border-top:none}
 .wn-list b{color:var(--text);font-weight:700}
 
-/* keep the undo bar above the Record sale bar, and short messages above the undo bar */
-body[data-tab="new"] .toast{bottom:calc(var(--bottom) + 78px)}
-body.undo-on[data-tab="new"] #toast{bottom:calc(var(--bottom) + 132px)}
+/* On New sale the undo bar sits over the title, so it never covers anything you tap to make the next sale */
+body[data-tab="new"] .toast{top:calc(5px + env(safe-area-inset-top));bottom:auto;padding:3px 6px 3px 14px;min-height:51px}
+.undo-txt{min-width:0}
+.undo-txt b{display:block;font-size:20px;font-weight:800;letter-spacing:-.4px;line-height:1.15;color:var(--positive)}
+.undo-txt b:empty{display:none}
+body[data-tab="new"] .undo-txt b:not(:empty)+span{display:block;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text-secondary)}
 .seg.sub-seg{margin-top:4px}
 .seg.sub-seg button{padding:5px 11px;font-size:11.5px;font-weight:600}
 .margin-warn{color:var(--warning);font-size:12px;font-weight:600;margin-top:6px}
@@ -725,10 +758,11 @@ nav button .stock-dot.red{background:var(--negative)}
 .tend-box{margin-top:10px;padding:10px 11px;border-radius:11px;background:var(--field);border:1px solid var(--border)}
 .tend-row{display:flex;gap:8px;align-items:center}
 .tend-row input{flex:1;min-width:0;padding:8px 10px;font-size:14px}
-.tend-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
-.tend-chips button{background:var(--surface-alt);border:1px solid var(--border-strong);color:var(--text-secondary);border-radius:8px;padding:5px 9px;font-size:12px;font-weight:700}
+.tend-chips{display:flex;gap:6px;margin-top:8px}
+.tend-chips button{background:var(--surface-alt);border:1px solid var(--border-strong);color:var(--text-secondary);border-radius:10px;padding:5px 2px;flex:1 1 0;min-width:0;max-width:84px;min-height:44px;font-size:14px;font-weight:700}
 .tend-chips button:active{background:var(--border)}
-.tend-out{margin-top:7px;font-size:13px;font-weight:700}
+.tend-out{font-size:17px;font-weight:800;line-height:18px;text-transform:none;letter-spacing:-.2px}
+.tend-row{margin-top:8px}
 .tend-out:empty{display:none}
 .cat-table td{width:auto}
 .cat-table tbody tr[data-catjump]{cursor:pointer}
@@ -879,14 +913,14 @@ html[data-theme="light"] .tot-seg button.on{background:#fff;box-shadow:0 2px 6px
 .epay-acts{display:flex;gap:6px;flex-shrink:0}
 .move-grid{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:end;margin-top:6px}
 .move-swap{width:38px;height:44px;border-radius:11px;border:1px solid var(--border-strong);background:var(--surface-alt);color:var(--text);font-size:16px;font-weight:700;padding:0;display:flex;align-items:center;justify-content:center}
-.qp-cats{display:flex;gap:6px;overflow-x:auto;padding:0 17px 2px;margin:0 -17px 8px;scrollbar-width:none}
+.qp-cats{position:relative;display:flex;gap:6px;overflow-x:auto;padding:0 17px 2px;margin:0 -17px 8px;scrollbar-width:none}
 .line.act .qp-cats{margin-left:-12px;margin-right:-12px;padding-left:12px;padding-right:12px}
 .qp-cats::-webkit-scrollbar{display:none}
-.qp-cats button{flex-shrink:0;display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;border:1px solid var(--border);background:var(--field);color:var(--text-secondary);font-size:11.5px;font-weight:700;white-space:nowrap}
+.qp-cats button{flex-shrink:0;display:inline-flex;align-items:center;gap:5px;padding:5px 12px;min-height:38px;border-radius:999px;border:1px solid var(--border);background:var(--field);color:var(--text-secondary);font-size:12.5px;font-weight:700;white-space:nowrap}
 .qp-cats button.on{color:var(--accent-hover);background:var(--accent-bg);border-color:var(--accent)}
 .chips.qp button .cat-dot{margin-right:6px;vertical-align:0}
 .qty-step{display:flex;align-items:stretch;border:1px solid var(--border-strong);border-radius:11px;background:var(--field);overflow:hidden}
-.qty-step button{width:30px;flex-shrink:0;border:none;background:var(--surface-alt);color:var(--text);font-size:17px;font-weight:700;padding:0;display:flex;align-items:center;justify-content:center;line-height:1}
+.qty-step button{width:40px;min-height:44px;flex-shrink:0;border:none;background:var(--surface-alt);color:var(--text);font-size:17px;font-weight:700;padding:0;display:flex;align-items:center;justify-content:center;line-height:1}
 .qty-step button:active{background:var(--accent-bg);color:var(--accent-hover)}
 .qty-step input{border:none!important;border-radius:0!important;background:transparent!important;text-align:center;padding:11px 2px!important;min-width:0;flex:1;-moz-appearance:textfield}
 .qty-step input::-webkit-outer-spin-button,.qty-step input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
@@ -895,9 +929,10 @@ html[data-theme="light"] .tot-seg button.on{background:#fff;box-shadow:0 2px 6px
 .item-cat-head{display:flex;align-items:center;gap:7px;padding:9px 14px;background:var(--surface-alt);border-top:1px solid var(--border);font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text-secondary)}
 .item-cat-head:first-child{border-top:none}
 .item-cat-head .cnt{margin-left:auto;font-weight:600;color:var(--text-tertiary)}
+.lines+.price-mem{margin:8px 0 0}
 .price-mem{margin:-4px 0 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .price-mem:empty{display:none}
-.price-mem-btn{background:var(--accent-bg);border:1px solid var(--accent-border);color:var(--accent-hover);border-radius:9px;padding:6px 10px;font-size:12px;font-weight:700}
+.price-mem-btn{background:var(--accent-bg);border:1px solid var(--accent-border);color:var(--accent-hover);border-radius:9px;padding:6px 10px;min-height:40px;font-size:12px;font-weight:700}
 .price-mem-btn:active{opacity:.75}
 .sum-head-btn{background:var(--surface-alt);border:1px solid var(--border-strong);color:var(--text-secondary);border-radius:9px;padding:6px 11px;font-size:12px;font-weight:700}
 .sum-pre{white-space:pre-wrap;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;line-height:1.5;background:var(--field);border:1px solid var(--border);border-radius:12px;padding:12px;color:var(--text);max-height:52vh;overflow:auto;margin:8px 0 0}
@@ -936,8 +971,8 @@ html[data-theme="light"] .tot-seg button.on{background:#fff;box-shadow:0 2px 6px
 </header>
 <main id="v"></main>
 <div id="toast"></div>
-<div class="toast" id="undoToast">
-  <span id="undoMsg">Entry deleted.</span>
+<div class="toast" id="undoToast" role="status">
+  <span class="undo-txt"><b id="undoBig"></b><span id="undoMsg">Entry deleted.</span></span>
   <button id="undoBtn">Undo</button>
 </div>
 <nav>
@@ -1007,9 +1042,12 @@ var balLabelsArr=["Category A","Category B","Category C","Category D"];
 var balHiddenArr=[false,false,false,false];
 var tab="new";
 var qpCatFilter="all";
+var qpAll=false;      // Quick pick shows every item, not just the best sellers
+var QP_SHOW=12;
 var pendingRestore=null;
 // New sale form. Each item has its own name, qty, prices and Balance category;
-// payment, customer, date and note are shared by the whole sale. act = the item being edited.
+// payment, customer, date and note are shared by the whole sale. act = the item being typed in, or -1 when none is
+// (tapping Quick pick adds finished items, so the form stays short).
 // more: More details opened (true) / closed (false) by you, or null = open only if something's in it.
 // pay can also be "split" on a new sale: split = what was paid in cash and by E-Pay (the rest is unpaid).
 var f={date:"",cust:"",pay:"cash",note:"",disc:"",more:null,remember:true,items:[blankItem(0)],act:0,split:{cash:"",epay:""},tend:""};
@@ -1060,7 +1098,7 @@ var editingItemId=null;
 
 var LEDGER_EXPORT_KEY="ledger_lastexport_v1";
 
-var APP_VERSION="1.9.2";
+var APP_VERSION="1.10.0";
 var THEME_KEY="ledger_theme_v1";
 function getTheme(){try{return localStorage.getItem(THEME_KEY)==="light"?"light":"dark";}catch(e){return "dark";}}
 function setTheme(mode){
@@ -1465,17 +1503,21 @@ function loadDraft(){
       if(x&&x.bk&&num(x.w)>0){it.bk=String(x.bk);it.w=num(x.w);}
       return it;
     });
-    f.act=Math.max(0,Math.min(f.items.length-1,parseInt(p.act,10)||0));
+    f.act=Math.max(-1,Math.min(f.items.length-1,parseInt(p.act,10)||0));
     f.split={cash:String((p.split&&p.split.cash)||""),epay:String((p.split&&p.split.epay)||"")};
   }catch(e){}
 }
 function clearDraft(){try{localStorage.removeItem(DRAFT_KEY);}catch(e){}}
-// Clears the New sale form. Payment method and category stay put after recording a sale.
-function resetForm(keepPayAndCat){
-  var cat=keepPayAndCat&&f.items&&f.items.length?f.items[f.items.length-1].cat:firstVisibleCat();
+// Something to tap on New sale? Then the boxes for typing an item stay closed until they're needed.
+function startAct(){return db.items.length||db.bulk.some(function(b){return b.sizes.length;})?-1:0;}
+function isFormBlank(){return f.items.length===1&&isBlankItem(f.items[0]);}
+// Clears the New sale form. It always goes back to Cash, so the next customer isn't saved with the
+// last one's payment method by mistake. The category stays put after recording a sale.
+function resetForm(keepCat){
+  var cat=keepCat&&f.items&&f.items.length?f.items[f.items.length-1].cat:firstVisibleCat();
   f.date="";f.cust="";f.note="";f.disc="";f.more=null;f.split={cash:"",epay:""};f.tend="";
-  if(!keepPayAndCat)f.pay="cash";
-  f.items=[blankItem(cat)];f.act=0;formSid++;
+  f.pay="cash";
+  f.items=[blankItem(cat)];f.act=startAct();formSid++;
   clearDraft();
 }
 function blankItem(cat){var c=parseCat(cat);return {id:null,name:"",qty:"1",cost:"",price:"",cat:c>=0?c:firstVisibleCat()};}
@@ -1860,7 +1902,8 @@ function toast(m,dur){var t=$("toast");t.textContent=m;t.className="on";
    ============================================================ */
 var newCust=null; // customers(), worked out once each time New sale is drawn
 function vNew(){
-  var tot=formTotals(),n=f.items.length,multi=n>1;
+  if(f.act<0&&isFormBlank())f.act=startAct(); // the last Quick pick item was removed
+  var tot=formTotals(),n=f.items.length,multi=n>1,blank=isFormBlank(),closed=f.act<0;
   newCust=customers();
 
   // First visit: a short hello so whoever's looking knows where to start.
@@ -1881,10 +1924,9 @@ function vNew(){
   var tendBox="";
   if(f.pay==="cash"&&!editing){
     tendBox='<div class="tend-box" id="tend-box" style="'+(tot.rev>0?'':'display:none')+'">'+
-      '<div class="lab" style="margin-bottom:6px">Change calculator (optional)</div>'+
-      '<div class="tend-row"><input id="i-tend" type="number" inputmode="decimal" step="0.01" min="0" value="'+esc(f.tend||"")+'" placeholder="Cash received"></div>'+
+      '<div class="lab lab-row" style="margin:0"><span>Cash received</span><span class="tend-out" id="tend-out">'+tendOutHtml(tot.rev)+'</span></div>'+
       '<div class="tend-chips" id="tend-chips">'+tendChipsHtml(tot.rev)+'</div>'+
-      '<div class="tend-out" id="tend-out">'+tendOutHtml(tot.rev)+'</div></div>';
+      '<div class="tend-row"><input id="i-tend" type="number" inputmode="decimal" step="0.01" min="0" value="'+esc(f.tend||"")+'" placeholder="Other amount, for the change (optional)" aria-label="Cash received"></div></div>';
   }
   var splitBox="";
   if(f.pay==="split"&&!editing){
@@ -1904,7 +1946,12 @@ function vNew(){
   var itemOpts=db.items.map(function(i){return '<option value="'+esc(i.name)+'">';}).join("");
 
   // The item being edited is open; any others sit above/below it as one-line rows.
-  var lines=f.items.map(function(x,i){return i===f.act?itemEditorHtml(x,i,multi,itemOpts):itemLineHtml(x,i);}).join("");
+  var lines=blank&&closed?"":f.items.map(function(x,i){return i===f.act?itemEditorHtml(x,i,multi,itemOpts):itemLineHtml(x,i);}).join("");
+  // Tap to add. When editing a sale it's offered for a newly added item only.
+  var openNew=!closed&&!cur().id;
+  var picks=(!editing||openNew)?quickPickHtml()+bulkChipsHtml(closed?null:cur()):"";
+  // Only worth asking when there's something in the sale that isn't in Quick pick yet.
+  var askRemember=!closed||f.items.some(function(x){return String(x.name||"").trim()&&!itemByName(x.name);});
 
   // Discount, date and note are tucked away until needed. They open on their own when one is
   // filled in (e.g. editing a back-dated sale); closed with something in them, the row shows it.
@@ -1927,9 +1974,11 @@ function vNew(){
   // Items first, then how they paid (set on almost every sale, so it sits right under the items).
   return banner+welcome+
   '<div class="card sale-card">'+
-  '<div id="items-card">'+
-  (multi?'<div class="lab">Items in this sale · '+n+'</div><div class="lines">'+lines+'</div>'+
-    '<button class="add-line" id="add-line">'+ICON.plus+'<span>Add another item</span></button>':lines)+
+  '<div id="items-card">'+picks+
+  (multi||closed?(lines?'<div class="lab lab-row"><span>'+(multi?'Items in this sale · '+n:'In this sale')+'</span>'+
+        (closed?'<button class="add-inline" id="add-line">'+ICON.plus+'<span>Type one in</span></button>':'')+'</div><div class="lines">'+lines+'</div>':'')+
+    (closed?'<div class="price-mem" id="price-mem">'+priceMemHtml()+'</div>':'')+
+    (closed&&lines?'':'<button class="add-line" id="add-line">'+ICON.plus+'<span>'+(lines?'Add another item':'Type an item in')+'</span></button>'):lines)+
   '</div>'+
   '<div class="sale-split"></div>'+
   '<div class="f"><div class="lab">Paid with</div><div class="pay">'+pays+'</div>'+splitBox+tendBox+
@@ -1940,14 +1989,14 @@ function vNew(){
     '<div class="chips qp cust-chips" id="cust-chips">'+custChipsHtml(f.cust)+'</div>'+
     '<div class="field-hint" id="cust-hint">'+custHint(f.cust)+'</div></div>'+
   more+
-  (editing?"":'<label class="check-row">'+
+  (editing||!askRemember?"":'<label class="check-row">'+
   '<input type="checkbox" id="i-rem" '+(f.remember?"checked":"")+'>'+(multi?"Save new items to Quick pick":"Save this item to Quick pick")+'</label>')+
   '</div>'+
   '<div class="recbar-space"></div>'+
   '<div class="recbar"><div class="recbar-in">'+
     '<div class="rb-left"><div id="o-rev">'+money(tot.rev)+'</div>'+
-    '<div id="o-sub"><span class="'+(tot.prof>=0?"green":"red")+'" id="o-prof">'+money(tot.prof)+' profit</span>'+
-      (multi?'<span class="o-items"> · '+n+' items</span>':'')+
+    '<div id="o-sub"><span class="'+(tot.prof>=0?"green":"red")+'" id="o-prof">'+(salesHideProfit?"":money(tot.prof)+' profit')+'</span>'+
+      (multi?'<span class="o-items">'+(salesHideProfit?"":" · ")+n+' items</span>':'')+
       '<span id="o-warn" class="red" style="font-weight:700">'+(tot.rev>0&&tot.prof<0?' · below cost':'')+'</span></div></div>'+
     // Says how the sale is being paid, right where you tap, even when Paid with is scrolled away.
     '<button class="btn" id="go">'+(editing?"Save changes"
@@ -2072,8 +2121,13 @@ function custLastPrice(custName,itemName){
   return best;
 }
 function priceMemHtml(){
-  if(editing)return "";
-  var x=cur();if(!x||!f.cust||!x.name)return "";
+  if(editing||!f.cust)return "";
+  if(f.act<0)return f.items.map(function(y,i){
+    var u=y.name?custLastPrice(f.cust,y.name):null;
+    if(!u||Math.abs((parseFloat(y.price)||0)-u.price)<0.005)return "";
+    return '<button type="button" class="price-mem-btn" data-use-price="'+u.price.toFixed(2)+'" data-use-line="'+i+'">'+
+      esc(u.cust)+' usually pays '+money(u.price)+' for '+esc(y.name)+' · tap to use</button>';}).join("");
+  var x=cur();if(!x||!x.name)return "";
   var lp=custLastPrice(f.cust,x.name);
   if(!lp)return "";
   var curP=parseFloat(x.price);
@@ -2082,35 +2136,75 @@ function priceMemHtml(){
   return '<button type="button" class="price-mem-btn" data-use-price="'+lp.price.toFixed(2)+'">'+
     esc(lp.cust)+' usually pays '+money(lp.price)+' · tap to use</button>';
 }
-// The open item: Quick pick, name, qty and prices, and its Balance category.
+// Quick pick: each tap adds one to the sale, and the button shows how many are in it.
+// An item with stock tracking on also shows how many are left.
+function quickPickHtml(){
+  if(!db.items.length)return "";
+  var sm=stockMap(),ordered=quickPickOrder(),usedMap={},usedCats=[],inSale=nullMap();
+  f.items.forEach(function(x){
+    var k=itemKey(x.name);
+    if(k&&!x.id)inSale[k]=cents((inSale[k]||0)+(parseFloat(x.qty)||0));
+  });
+  ordered.forEach(function(it){
+    if(isValidCat(it.cat)&&!usedMap[it.cat]){usedMap[it.cat]=1;usedCats.push(it.cat);}
+  });
+  usedCats.sort(function(a,b){return a-b;});
+  if(qpCatFilter!=="all"&&usedCats.indexOf(parseInt(qpCatFilter,10))===-1)qpCatFilter="all";
+  var filterBar=usedCats.length>1
+    ?'<div class="qp-cats">'+
+      '<button type="button" data-qpcat="all" class="'+(qpCatFilter==="all"?"on":"")+'">All</button>'+
+      usedCats.map(function(ci){
+        return '<button type="button" data-qpcat="'+ci+'" class="'+(qpCatFilter===String(ci)?"on":"")+'">'+
+          '<span class="cat-dot" style="background:'+catColor(ci)+'"></span>'+esc(balLabelsArr[ci])+'</button>';
+      }).join("")+'</div>'
+    :"";
+  var shown=qpCatFilter==="all"?ordered:ordered.filter(function(it){return it.cat===parseInt(qpCatFilter,10);});
+  var total=shown.length;
+  if(qpCatFilter==="all"&&!qpAll&&total>QP_SHOW)shown=shown.slice(0,QP_SHOW);
+  return (filterBar||'<div class="lab">Quick pick</div>')+'<div class="qp-grid">'+shown.map(function(it){
+    var left=stockLeft(it,sm),cnt=inSale[itemKey(it.name)]||0;
+    var bar=isValidCat(it.cat)?'<span class="qp-bar" style="background:'+catColor(it.cat)+'"></span>':'';
+    return '<button type="button" data-preset="'+esc(it.id)+'" class="'+(cnt>0?"on":"")+'">'+bar+'<span class="qp-name">'+esc(it.name)+'</span>'+
+      '<span class="qp-sub">'+money(it.price)+
+      (left===null?'':' · <span class="'+stockClass(left,it)+'">'+(left<=0?"out":fmtQty(left)+" left")+'</span>')+'</span>'+
+      (cnt>0?'<span class="qp-n">'+fmtQty(cnt)+'</span>':'')+'</button>';}).join("")+"</div>"+
+    (qpCatFilter==="all"&&total>QP_SHOW?'<button type="button" class="qp-more" id="qp-more">'+(qpAll?"Show best sellers only":"Show all "+total+" items")+'</button>':"");
+}
+// Adds one of something to the sale: +1 when the same item at the same price is already in it, otherwise
+// a new line. An item that's open with no price typed yet is filled in instead of being left behind.
+// fill(x) puts the name, prices and category on an item.
+function addPick(fill){
+  readForm();
+  var open=f.act>=0?f.items[f.act]:null;
+  var slot=open&&!open.id&&!String(open.price).trim()?open:isFormBlank()?f.items[0]:null;
+  var x=blankItem(slot?slot.cat:f.items[f.items.length-1].cat);
+  if(slot){x.qty=slot.qty;x.cost=slot.cost;}
+  fill(x);
+  var q=parseFloat(x.qty);if(!(q>0)){q=1;x.qty="1";}
+  var same=f.items.filter(function(y){
+    return y!==slot&&!y.id&&itemKey(y.name)===itemKey(x.name)&&(y.bk||"")===(x.bk||"")&&num(y.w)===num(x.w)&&
+      String(y.price).trim()!==""&&num(parseFloat(y.price))===num(parseFloat(x.price))&&
+      num(parseFloat(y.cost))===num(parseFloat(x.cost));})[0];
+  if(same){
+    same.qty=fmtQty((parseFloat(same.qty)||0)+q);
+    if(slot)f.items.splice(f.items.indexOf(slot),1);
+    x=same;
+  }else if(slot)f.items[f.items.indexOf(slot)]=x;
+  else f.items.push(x);
+  f.act=String(x.price).trim()?-1:f.items.indexOf(x); // still needs a price: leave it open
+  render();
+}
+// − and + on a line. Taking the last one off removes the line.
+function stepLine(i,delta){
+  readForm();
+  var x=f.items[i];if(!x)return;
+  var q=parseFloat(x.qty)||0;
+  if(delta<0&&q<=1)return removeLine(i);
+  x.qty=fmtQty(q+delta);
+  render();
+}
+// The open item: name, qty and prices, and its Balance category.
 function itemEditorHtml(x,i,multi,itemOpts){
-  // Quick pick fills this item. When editing a sale it's offered for newly added items only.
-  // An item with stock tracking on also shows how many are left.
-  var sm=stockMap(),chips="";
-  if(!x.id&&db.items.length){
-    var ordered=quickPickOrder(),usedMap={},usedCats=[];
-    ordered.forEach(function(it){
-      if(isValidCat(it.cat)&&!usedMap[it.cat]){usedMap[it.cat]=1;usedCats.push(it.cat);}
-    });
-    usedCats.sort(function(a,b){return a-b;});
-    if(qpCatFilter!=="all"&&usedCats.indexOf(parseInt(qpCatFilter,10))===-1)qpCatFilter="all";
-    var filterBar=usedCats.length>1
-      ?'<div class="qp-cats">'+
-        '<button type="button" data-qpcat="all" class="'+(qpCatFilter==="all"?"on":"")+'">All</button>'+
-        usedCats.map(function(ci){
-          return '<button type="button" data-qpcat="'+ci+'" class="'+(qpCatFilter===String(ci)?"on":"")+'">'+
-            '<span class="cat-dot" style="background:'+catColor(ci)+'"></span>'+esc(balLabelsArr[ci])+'</button>';
-        }).join("")+'</div>'
-      :"";
-    var shown=qpCatFilter==="all"?ordered:ordered.filter(function(it){return it.cat===parseInt(qpCatFilter,10);});
-    var curKey=itemKey(x.name);
-    chips='<div class="lab">Quick pick</div>'+filterBar+'<div class="chips qp">'+shown.map(function(it){
-      var left=stockLeft(it,sm),active=!!curKey&&curKey===itemKey(it.name);
-      var dot=isValidCat(it.cat)?'<span class="cat-dot" style="background:'+catColor(it.cat)+'"></span>':'';
-      return '<button data-preset="'+esc(it.id)+'" class="'+(active?"on":"")+'">'+dot+esc(it.name)+'<span class="chip-sub">'+money(it.price)+
-        (left===null?'':' · <span class="'+stockClass(left,it)+'">'+(left<=0?"out":fmtQty(left)+" left")+'</span>')+
-        '</span></button>';}).join("")+"</div>";
-  }
   var catChips=balLabelsArr.map(function(name,idx){
     if(isCatHidden(idx)&&x.cat!==idx)return "";
     return '<button data-cat="'+idx+'" class="'+(x.cat===idx?"on":"")+'"><span class="cat-dot" style="background:'+catColor(idx)+'"></span>'+esc(name)+"</button>";}).join("");
@@ -2120,17 +2214,16 @@ function itemEditorHtml(x,i,multi,itemOpts){
   // (a chip would also change its name and price).
   var bkPick=(x.id&&db.bulk.length)?'<div class="f"><div class="lab">Comes off bulk stock</div>'+
     '<select id="i-bk">'+bulkOptsHtml(x.bk,x.w)+'</select></div>':"";
-  var body=chips+bulkChipsHtml(x)+
-  '<div class="f"><div class="lab lab-row"><span>Item sold</span>'+
+  var body='<div class="f"><div class="lab lab-row"><span>Item sold</span>'+
     (multi?'':'<button class="add-inline" id="add-line">'+ICON.plus+'<span>Add another item</span></button>')+'</div>'+
     '<input id="i-name" list="item-list" autocomplete="off" value="'+esc(x.name)+'" placeholder="e.g. Lemonade, Chicken plate">'+
     '<datalist id="item-list">'+itemOpts+'</datalist></div>'+
   '<div class="cols">'+
-    '<div class="f" style="flex:0 0 106px"><div class="lab">Qty</div>'+
+    '<div class="f" style="flex:0 0 136px"><div class="lab">Qty</div>'+
       '<div class="qty-step"><button type="button" id="i-qty-dec" aria-label="Decrease quantity">−</button>'+
       '<input id="i-qty" type="number" inputmode="decimal" step="any" min="0" value="'+esc(x.qty)+'">'+
       '<button type="button" id="i-qty-inc" aria-label="Increase quantity">+</button></div></div>'+
-    '<div class="f"><div class="lab">Your cost</div><input id="i-cost" type="number" inputmode="decimal" step="0.01" min="0" value="'+esc(x.cost)+'" placeholder="0.00"></div>'+
+    '<div class="f"><div class="lab">Your cost</div><input id="i-cost"'+(salesHideProfit?' class="masked"':'')+' type="number" inputmode="decimal" step="0.01" min="0" value="'+esc(x.cost)+'" placeholder="0.00"></div>'+
     '<div class="f"><div class="lab">Sell price</div><input id="i-price" type="number" inputmode="decimal" step="0.01" min="0" value="'+esc(x.price)+'" placeholder="0.00"></div>'+
   '</div>'+bkPick+
   '<div class="hint-line" id="stock-hint">'+stockHintHtml()+'</div>'+
@@ -2143,9 +2236,23 @@ function itemEditorHtml(x,i,multi,itemOpts){
     '<div class="line-head"><div class="lab">Item '+(i+1)+'</div>'+
     (x.paid>0?'':'<button class="line-rm" data-line-rm="'+i+'">Remove</button>')+'</div>'+body+'</div>';
 }
-// An item that isn't open: tap to edit it, × to take it out of the sale.
+// An item that isn't open: tap to edit it, − and + for how many, × to take it out of the sale.
 function itemLineHtml(x,i){
   var n=itemNums(x),nm=String(x.name||"").trim();
+  if(!editing){
+    var warn=stockHintFor(x),lab=nm?esc(nm):"item "+(i+1);
+    if(!lineBulk(x)&&warn.indexOf('class="amber"')===-1&&warn.indexOf('class="red"')===-1)warn=""; // plenty left
+    return '<div class="line">'+
+      '<button type="button" class="line-open" data-line="'+i+'" aria-label="Change '+lab+'">'+
+        '<span class="line-main"><span class="line-name">'+(nm?esc(nm):'<span class="line-none">Item '+(i+1)+' · not filled in</span>')+'</span>'+
+        '<span class="line-sub"><span class="cat-dot" style="background:'+catColor(x.cat)+'"></span><span>'+money(n.p)+' each</span></span></span>'+
+      '</button>'+
+      '<div class="qty-step line-step"><button type="button" data-line-dec="'+i+'" aria-label="'+(n.q<=1?"Remove ":"One less ")+lab+'">'+(n.q<=1?ICON.x:"−")+'</button>'+
+        '<span>'+fmtQty(n.q)+'</span>'+
+        '<button type="button" data-line-inc="'+i+'" aria-label="One more '+lab+'">+</button></div>'+
+      '<span class="line-amt">'+money(n.rev)+'</span>'+
+    '</div>'+(warn?'<div class="line-warn">'+warn+'</div>':'');
+  }
   return '<div class="line">'+
     '<button class="line-open" data-line="'+i+'">'+
       '<span class="line-main"><span class="line-name">'+
@@ -2213,45 +2320,38 @@ function readForm(){
 // Adds an empty item (same category as the one before it) and opens it.
 function addLine(){
   readForm();
-  if(isBlankItem(cur())){toast("Fill in this item first");return;}
-  f.items.push(blankItem(cur().cat));
-  f.act=f.items.length-1;
-  render();
-setInterval(function(){
-  if(demo||(!appUnlocked&&isPinSet()))return;
-  if(isRecapEnabled()&&isAfter8PM()&&!isRecapDismissedToday()&&!$("daily-recap-card")){
-    var rcHtml=dailyRecapBannerHtml();
-    if(rcHtml&&$("v"))$("v").insertAdjacentHTML("afterbegin",rcHtml);
-    var rd=$("recap-dismiss");
-    if(rd)rd.addEventListener("click",function(){
-      dismissRecapToday();
-      var rc=$("daily-recap-card");if(rc)rc.remove();
-    });
+  if(f.act<0&&isFormBlank())f.act=0; // nothing in the sale yet: open the boxes for the first item
+  else{
+    if(isBlankItem(cur())){toast("Fill in this item first");return;}
+    f.items.push(blankItem(f.items[f.items.length-1].cat));
+    f.act=f.items.length-1;
   }
-  maybeFireBrowser8PMNotif();
-},60000);revealActiveLine();
+  render();revealActiveLine();
+  var ni=$("i-name");if(ni&&ni.focus)ni.focus({preventScroll:true});
 }
 function openLine(i){
   readForm();
   var target=f.items[i];
   if(!target||i===f.act)return;
-  if(f.items.length>1&&isBlankItem(cur()))f.items.splice(f.act,1); // an empty item left behind is dropped
+  if(f.act>=0&&f.items.length>1&&isBlankItem(cur()))f.items.splice(f.act,1); // an empty item left behind is dropped
   f.act=f.items.indexOf(target);
   render();revealActiveLine();
 }
 function removeLine(i){
   readForm();
-  if(f.items.length<2||!f.items[i]||f.items[i].paid>0)return;
-  var removed=f.items[i],wasOpen=i===f.act,keep=cur(),sid=formSid;
+  if(!f.items[i]||f.items[i].paid>0||(editing&&f.items.length<2))return;
+  var removed=f.items[i],wasOpen=i===f.act,keep=f.act>=0?cur():null,sid=formSid;
   f.items.splice(i,1);
-  f.act=wasOpen?Math.min(i,f.items.length-1):f.items.indexOf(keep);
+  if(!f.items.length){f.items=[blankItem(removed.cat)];f.act=startAct();}
+  else f.act=!keep?-1:wasOpen?(editing?Math.min(i,f.items.length-1):-1):f.items.indexOf(keep);
   render();
   if(isBlankItem(removed))return;
   offerUndo((String(removed.name).trim()||"Item")+" removed",function(){
     if(formSid!==sid)return; // the form has moved on to another sale
-    var open=cur(),at=Math.min(i,f.items.length);
+    if(isFormBlank()){f.items=[removed];f.act=wasOpen?0:-1;return;}
+    var open=f.act>=0?cur():null,at=Math.min(i,f.items.length);
     f.items.splice(at,0,removed);
-    f.act=wasOpen?at:f.items.indexOf(open);
+    f.act=wasOpen?at:open?f.items.indexOf(open):-1;
   },4000);
 }
 // Scrolls the open item into view when it ended up under the header or low on the screen.
@@ -2521,7 +2621,7 @@ function record(){
   readForm();
   // Extra items left completely empty are skipped; a discount is spread across the rest.
   var fs=formSale(),list=fs.list;
-  if(!list.length)return toast("What did you sell?");
+  if(!list.length||(f.act<0&&isFormBlank()))return toast("What did you sell?");
   var multi=list.length>1;
   var bad=function(i,msg){
     if(multi)msg="Item "+(i+1)+": "+msg.charAt(0).toLowerCase()+msg.slice(1);
@@ -2684,17 +2784,17 @@ function record(){
     db.items.push(it);added.push(it.id);
   });
 
-  var typed=JSON.parse(JSON.stringify({date:f.date,cust:f.cust,note:f.note,pay:f.pay,disc:f.disc,items:f.items,act:f.act,split:f.split}));
+  var typed=JSON.parse(JSON.stringify({date:f.date,cust:f.cust,note:f.note,pay:f.pay,disc:f.disc,items:f.items,act:f.act,split:f.split,tend:f.tend}));
   var profit=lines.reduce(function(a,s){return a+s.prof;},0);
   var ids=lines.map(function(s){return s.id;});
+  // Change to hand back stays on screen after recording, while you're counting it out.
+  var got=f.pay==="cash"?cents(parseFloat(f.tend)):0,change=got>fs.rev?cents(got-fs.rev):0;
   resetForm(true);
-  // After an Unpaid sale the next one starts on Cash, so a paying customer isn't logged as owing by mistake.
-  if(f.pay==="debt"||f.pay==="split")f.pay="cash";
   var resetCat=f.items[0].cat,resetPay=f.pay;
   saveLedger();render();
   // A split that leaves some unpaid: say where the cash that did come in went.
   var went=(sp&&payKind==="debt")?routeNote(lines.map(function(s){return {cat:s.cat,a:partSum(s,"cash")};})):balNote(lines);
-  offerUndo("Recorded"+(multi?" "+lines.length+" items":"")+" · "+money(profit)+" profit"+went,function(){
+  offerUndo("Recorded"+(multi?" "+lines.length+" items":"")+" · "+(salesHideProfit?money(fs.rev):money(profit)+" profit")+went,function(){
     db.sales=db.sales.filter(function(s){return ids.indexOf(s.id)===-1;});
     if(added.length)db.items=db.items.filter(function(i){return added.indexOf(i.id)===-1;});
     priced.forEach(function(z){delete z.p;});
@@ -2704,10 +2804,10 @@ function record(){
       !f.cust.trim()&&!f.note.trim()&&!f.date&&!String(f.disc).trim()&&f.pay===resetPay;
     if(untouched){
       f.date=typed.date;f.cust=typed.cust;f.note=typed.note;f.pay=typed.pay;f.disc=typed.disc;f.split=typed.split;
-      f.items=typed.items;f.act=typed.act;formSid++;
+      f.items=typed.items;f.act=typed.act;f.tend=typed.tend;formSid++;
       toast("Sale removed — fix it and record again",2400);
     }else toast("Sale removed");
-  },5000);
+  },change>0?20000:12000,change>0?"Give back "+money(change):"");
   if(lowMsg)toast(lowMsg,3000);
 }
 
@@ -4006,6 +4106,23 @@ function cashLogCardHtml(){
   '</div>';
 }
 
+// Whole-drawer count: puts the difference on one stack so the stacks add up to what was counted.
+// Extra cash goes to `first`. A shortage comes out of `first`, then the biggest stacks after it.
+function drawerAdjust(stacks,counted,first){
+  var out={},keys=Object.keys(stacks);
+  keys.forEach(function(k){out[k]=cents(stacks[k]);});
+  var diff=cents(counted-keys.reduce(function(a,k){return a+out[k];},0));
+  if(diff>0)out[first]=cents(out[first]+diff);
+  else if(diff<0){
+    var left=cents(-diff);
+    [first].concat(keys.filter(function(k){return k!==first;}).sort(function(a,b){return out[b]-out[a];})).forEach(function(k){
+      var t=Math.min(left,Math.max(0,out[k]));
+      out[k]=cents(out[k]-t);left=cents(left-t);
+    });
+  }
+  return out;
+}
+var SHIFT_MODE_KEY="ledger_shift_mode_v1"; // "drawer" = the last count was of the whole drawer
 function openShiftCloseSheet(){
   var latest=balDisplay(),expectedTotal=cents(totalOf(latest));
   var now=new Date(),d0=dayStart(now).getTime(),d1=d0+DAY_MS;
@@ -4045,8 +4162,24 @@ function openShiftCloseSheet(){
     '</div>';
   }).join("");
 
-  openSheet(sheetHead("Close shift · Count by category")+
-    '<p class="sheet-lead">Count each category\'s cash stack separately. Leave any stack blank if it matches expected.</p>'+
+  var drawer=false;
+  try{drawer=localStorage.getItem(SHIFT_MODE_KEY)==="drawer";}catch(e){}
+  // A difference comes out of Profit unless you pick another stack.
+  var stackOpts=envs.slice().reverse().map(function(e){return '<option value="'+e.key+'">'+esc(e.label)+' ('+bmoney(e.exp)+')</option>';}).join("");
+  openSheet(sheetHead("Close shift")+
+    '<div class="seg sc-mode"><button type="button" data-sc-mode="cat">By category</button><button type="button" data-sc-mode="drawer">Whole drawer</button></div>'+
+    '<div id="sc-drawer"><p class="sheet-lead">Count all the cash together and type the total.</p>'+
+      '<div class="sc-env"><div class="sc-env-top"><div class="sc-env-name">Cash in the drawer</div><div class="sc-env-exp">Expected <b>'+bmoney(expectedTotal)+'</b></div></div>'+
+      '<div class="sc-env-row"><input id="sd-in" type="number" inputmode="decimal" step="0.01" min="0" placeholder="'+expectedTotal.toFixed(2)+'" aria-label="Total cash counted">'+
+        '<button type="button" class="sc-mini" id="sd-bills-btn">Bills</button></div>'+
+      '<div class="sc-env-bills" id="sd-bills" style="display:none"><div class="bills-grid">'+
+        bills.map(function(v){return '<div class="bill-cell"><label for="sd-b-'+v+'">$'+v+'</label>'+
+          '<input id="sd-b-'+v+'" data-sd-bill="'+v+'" type="number" inputmode="numeric" min="0" placeholder="0"></div>';}).join("")+
+      '</div><label for="sd-coins">Coins ($)</label><input id="sd-coins" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00"></div></div>'+
+      '<div class="shift-diff" id="sd-diff"></div>'+
+      '<div id="sd-fix" style="display:none"><label class="check-row reup-move"><input type="checkbox" id="sd-adj" checked><span>Update Balance to match the cash you counted</span></label>'+
+        '<div id="sd-stack-wrap"><label for="sd-stack" id="sd-stack-lab"></label><select id="sd-stack">'+stackOpts+'</select></div></div></div>'+
+    '<div id="sc-cats"><p class="sheet-lead">Count each category\'s cash stack separately. Leave any stack blank if it matches expected.</p>'+
     '<div class="sc-top-bar">'+
       '<div class="tiny" style="margin:0">Today: <b class="green">+'+money(T.cash.rev)+'</b> cash'+(todayCashExp>0?' · <b class="red">-'+money(todayCashExp)+'</b> exp':'')+'</div>'+
       '<button type="button" class="mini-btn" id="sc-all-exact">All exact ✓</button>'+
@@ -4054,7 +4187,7 @@ function openShiftCloseSheet(){
     '<div class="sc-envs">'+envHtml+'</div>'+
     '<div class="shift-diff ok" id="sc-diff"><span>Total drawer · Expected '+bmoney(expectedTotal)+'</span><b>Exact ✓</b></div>'+
     '<label class="check-row reup-move" id="sc-adj-wrap" style="display:none"><input type="checkbox" id="sc-adj" checked>'+
-      '<span id="sc-adj-lbl">Update mismatched category balances to match counted cash</span></label>'+
+      '<span id="sc-adj-lbl">Update mismatched category balances to match counted cash</span></label></div>'+
     '<label for="sc-note">Shift note (optional)</label><input id="sc-note" maxlength="120" placeholder="e.g. Evening shift">'+
     '<div class="modal-actions sc-sticky-acts"><button class="cancel" data-sheet-close>Cancel</button>'+
     '<button class="save" id="sc-save">Log shift close</button></div>',
@@ -4132,7 +4265,80 @@ function openShiftCloseSheet(){
         });
       });
       updateSummary();
+
+      // Whole drawer: one total
+      var sdIn=$("sd-in"),sdAdj=$("sd-adj");
+      var readDrawer=function(){
+        var raw=sdIn.value.trim(),v=cents(parseFloat(raw));
+        if(raw===""||!isFinite(v)||v<0)return null;
+        return {counted:v,d:cents(v-expectedTotal)};
+      };
+      var updateDrawer=function(){
+        var r=readDrawer(),el=$("sd-diff"),off=!!r&&Math.abs(r.d)>=0.005;
+        el.className="shift-diff"+(!r?"":!off?" ok":r.d>0?" over":" short");
+        el.innerHTML=!r?'<span>Type what you counted</span><b>—</b>':'<span>Counted '+bmoney(r.counted)+'</span><b>'+
+          (!off?"Exact ✓":r.d>0?money(r.d)+" over":money(-r.d)+" short")+'</b>';
+        $("sd-fix").style.display=off?"":"none";
+        $("sd-stack-wrap").style.display=sdAdj.checked?"":"none";
+        if(off)$("sd-stack-lab").textContent=r.d>0?"Add the extra to":"Take the shortage from";
+      };
+      sdIn.addEventListener("input",updateDrawer);
+      sdAdj.addEventListener("change",updateDrawer);
+      $("sd-bills-btn").onclick=function(){
+        var w=$("sd-bills"),open=w.style.display==="none";
+        w.style.display=open?"block":"none";this.classList.toggle("on",open);
+      };
+      $("sd-bills").addEventListener("input",function(){
+        var sum=Math.max(0,cents(parseFloat($("sd-coins").value)||0));
+        document.querySelectorAll("#sd-bills [data-sd-bill]").forEach(function(el){
+          var c=parseInt(el.value,10);if(c>0)sum=cents(sum+c*(+el.dataset.sdBill));
+        });
+        sdIn.value=sum>0?sum.toFixed(2):"";
+        updateDrawer();
+      });
+      var setMode=function(on){
+        drawer=on;
+        $("sc-drawer").style.display=on?"":"none";$("sc-cats").style.display=on?"none":"";
+        document.querySelectorAll("#sheet-body [data-sc-mode]").forEach(function(b){
+          var sel=(b.dataset.scMode==="drawer")===on;
+          b.classList.toggle("on",sel);b.setAttribute("aria-pressed",sel?"true":"false");
+        });
+      };
+      document.querySelectorAll("#sheet-body [data-sc-mode]").forEach(function(b){
+        b.onclick=function(){
+          setMode(b.dataset.scMode==="drawer");
+          if(!demo)try{localStorage.setItem(SHIFT_MODE_KEY,drawer?"drawer":"cat");}catch(e){}
+        };
+      });
+      setMode(drawer);updateDrawer();
+      var saveDrawer=function(){
+        var r=readDrawer();
+        if(!r)return toast("Type how much cash you counted");
+        var snap=balSnapshot(),off=Math.abs(r.d)>=0.005,where="";
+        balSync();
+        if(off&&sdAdj.checked){
+          var was={},all=keys.concat(["cash"]);
+          all.forEach(function(k){was[k]=bn(latest[k]);});
+          var now2=drawerAdjust(was,r.counted,$("sd-stack").value),since=new Date().toISOString(),parts=[];
+          // Only the stacks that changed start over; the rest keep what Ledger knows about their cost and profit.
+          all.forEach(function(k,i){
+            var d=cents(now2[k]-was[k]);
+            if(Math.abs(d)<0.005)return;
+            balBase[k]=k==="cash"?{amt:now2[k]}:{amt:now2[k],since:since};
+            parts.push((d>0?"+":"-")+money(Math.abs(d))+(d>0?" to ":" from ")+(k==="cash"?"Profit":balLabelsArr[i]));
+          });
+          saveBalBase();balSync();
+          where=" · "+parts.join(", ");
+        }
+        var summary=!off?"Exact":r.d>0?money(r.d)+" over":money(-r.d)+" short";
+        var note=$("sc-note").value.trim();
+        balNoteToday("Shift close ("+summary+"): whole drawer "+bmoney(r.counted)+", expected "+bmoney(expectedTotal)+where+(note?" — "+note:""));
+        closeSheet();
+        if(tab==="balance")renderBalanceTab();else render();
+        offerUndo("Shift closed · "+summary+where,function(){balRestore(snap);});
+      };
       $("sc-save").onclick=function(){
+        if(drawer)return saveDrawer();
         var r=readCounts();
         if(r.bad)return toast("Check invalid amount");
         var snap=balSnapshot();
@@ -4431,9 +4637,11 @@ function balDeleteEntry(id){
   });
 }
 // Shows the bottom bar with an Undo button for a few seconds. undoFn puts things back.
-function offerUndo(msg,undoFn,ms){
+// big = a large first line (the change to give back).
+function offerUndo(msg,undoFn,ms,big){
   if(pendingDelete)clearTimeout(pendingDelete.timeoutId);
   $("undoMsg").textContent=msg;
+  $("undoBig").textContent=big||"";
   $("undoToast").classList.add("show");
   document.body.classList.add("undo-on");
   var timeoutId=setTimeout(cancelUndo,ms||6000);
@@ -5235,8 +5443,8 @@ function setStock(it,n){it.st={n:cents(Math.max(0,num(n))),since:new Date().toIS
 function stockClass(left,it){return left<=0?"red":left<=lowAt(it)?"amber":"";}
 function stockWord(left){return left<=0?"Out":fmtQty(left)+" left";}
 // Under the item's boxes on New sale: what will be left after this sale.
-function stockHintHtml(){
-  var x=cur();
+function stockHintHtml(){return stockHintFor(cur());}
+function stockHintFor(x){
   if(!x)return "";
   var out=[];
   // Bulk stock: the weight this sale takes off the supply.
@@ -5568,8 +5776,9 @@ function pickBulk(x,b,z){
   else if(switching)x.price=""; // the last size's price isn't this one's
 }
 // On New sale, under Quick pick: each supply with what's left and a chip per size.
+// x = the open item, or null when none is (then a size lights up when it's in the sale).
 function bulkChipsHtml(x){
-  if(x.id||!db.bulk.length)return "";
+  if((x&&x.id)||!db.bulk.length)return "";
   var bm=bulkMap();
   return db.bulk.map(function(b){
     if(!b.sizes.length)return "";
@@ -5577,9 +5786,11 @@ function bulkChipsHtml(x){
     return '<div class="lab lab-row"><span>'+esc(bulkName(b))+' · by weight</span>'+
       '<span class="bk-left '+bulkClass(left,b)+'">'+(left<=0?"Out":wMain(left,b)+" left")+'</span></div>'+
       '<div class="chips qp">'+b.sizes.map(function(z,zi){
-        var on=x.bk===b.id&&sameW(x.w,z.g);
+        var cnt=0;
+        f.items.forEach(function(y){if(!y.id&&y.bk===b.id&&sameW(y.w,z.g))cnt=cents(cnt+(parseFloat(y.qty)||0));});
+        var on=x?x.bk===b.id&&sameW(x.w,z.g):cnt>0;
         return '<button data-bk="'+esc(b.id)+'" data-bz="'+zi+'" class="'+(on?"on":"")+'" aria-pressed="'+(on?"true":"false")+'">'+esc(z.l)+
-          (z.p>0?'<span class="chip-sub">'+money(z.p)+'</span>':'')+'</button>';}).join("")+'</div>';
+          (z.p>0?'<span class="chip-sub">'+money(z.p)+'</span>':'')+(cnt>0?'<span class="qp-n">'+fmtQty(cnt)+'</span>':'')+'</button>';}).join("")+'</div>';
   }).join("");
 }
 // <option>s for "Comes off bulk stock": every size of every supply (and the current pick, when
@@ -5988,7 +6199,7 @@ function startSaleFor(k,repeat){
       if(l.bk&&l.w>0&&bulkById(l.bk)){x.bk=l.bk;x.w=l.w;} // comes off the same bulk stock again
       return x;
     });
-    f.act=0;
+    f.act=-1;
   }
   tab="new";openCust=null;render();window.scrollTo(0,0);
   toast(repeat?"Their last sale is filled in. Check it, then record.":"New sale for "+c.name,2600);
@@ -6174,7 +6385,7 @@ function openUnlockBackupSheet(p){
    the demo is on, and a reload simply opens your real data.
    ------------------------------------------------------------ */
 function blankForm(){
-  return {date:"",cust:"",pay:"cash",note:"",disc:"",more:null,remember:true,items:[blankItem(firstVisibleCat())],act:0,split:{cash:"",epay:""},tend:""};
+  return {date:"",cust:"",pay:"cash",note:"",disc:"",more:null,remember:true,items:[blankItem(firstVisibleCat())],act:startAct(),split:{cash:"",epay:""},tend:""};
 }
 function resetViewState(){
   editing=null;openCust=null;openSale=null;totAnchor=null;totMode="month";expShowAll=false;
@@ -6290,6 +6501,9 @@ function maybeWhatsNew(){
   openSheet(sheetHead("New in Ledger "+APP_VERSION)+
     '<p class="sheet-lead">Your sales, people and Balance are all still here. Here\'s what changed:</p>'+
     '<ul class="wn-list">'+
+    li("Made for a line of customers (1.10.0)","<b>Quick pick</b> shows your items as big buttons. Tap an item to add it, tap again for another one, and use <b>−</b> and <b>+</b> to change how many. Tap its name to change the price. "+
+      "After a cash sale, <b>Give back</b> shows the change in large numbers. Every new sale starts on <b>Cash</b>, so check it before recording an E-Pay sale. "+
+      "<b>Close shift</b> can count the <b>Whole drawer</b> as one total, and <b>Hide profit</b> now covers New sale too.")+
     li("Cleaner Quick pick & Qty stepper (1.9.1)","<b>New sale</b> Quick pick now filters by category with color dots and highlights the active item, tapping fills the item cleanly without auto-incrementing, and <b>Qty</b> has quick <b>− / +</b> buttons alongside direct typing. In <b>Settings</b>, Quick pick items are grouped by category and you can add new ones directly with <b>+ Add item</b>.")+
     li("Add & manage custom categories (1.9.0)","Go to <b>Settings → Manage categories</b> to add new categories (up to 16), rename them, hide ones you don't use, or remove unused ones. New categories appear automatically across New sale, Balance, Shift Close, Totals, backups and CSV exports.")+
     li("Move cash, E-Pay wallet, tap-to-+1 cart, price memory & monthly summary (1.8.0)","<b>Balance</b> adds <b>Move cash ⇄</b> to transfer between stacks and a separate <b>E-Pay wallet</b> with <b>Cash out</b> (E-Pay expenses can also deduct from it). <b>New sale</b> Quick pick now adds lines or increments Qty (+1) on tap and remembers each customer's usual price per item. <b>Totals</b> adds one-tap <b>Share summary</b> for copying, sharing, or printing/PDF.")+
@@ -6365,11 +6579,30 @@ function dailyRecapBannerHtml(){
     '<div class="recap-vals">'+
       '<div><span class="tiny">Cash in</span><br><b class="green">'+money(st.cashIn)+'</b></div>'+
       '<div><span class="tiny">E-Pay in</span><br><b>'+money(st.epayIn)+'</b></div>'+
-      '<div><span class="tiny">Collected profit</span><br><b class="'+(st.prof>=0?"green":"red")+'">'+money(st.prof)+'</b></div>'+
+      (salesHideProfit?'':'<div><span class="tiny">Collected profit</span><br><b class="'+(st.prof>=0?"green":"red")+'">'+money(st.prof)+'</b></div>')+
       (st.unpaid>0?'<div><span class="tiny">New unpaid</span><br><b class="red">'+money(st.unpaid)+'</b></div>':'')+
     '</div>'+
     '<div class="recap-foot"><span class="tiny" style="margin:0">'+st.count+' '+(st.count===1?"sale":"sales")+' logged today</span>'+
       '<button type="button" class="mini-btn" id="recap-shift-close">Close shift</button></div></div>';
+}
+// Held back while a sale is being rung up, so it doesn't push the buttons down mid-tap.
+function recapNowHtml(){return tab==="new"&&(editing||!isFormBlank())?"":dailyRecapBannerHtml();}
+function wireRecap(){
+  var rd=$("recap-dismiss"),rsc=$("recap-shift-close");
+  if(rd)rd.onclick=function(){
+    dismissRecapToday();
+    var rc=$("daily-recap-card");if(rc)rc.remove();
+  };
+  if(rsc)rsc.onclick=openShiftCloseSheet;
+}
+// Once a minute, so the recap turns up at 8 PM even if nothing is tapped.
+function recapTick(){
+  if(demo||(!appUnlocked&&isPinSet()))return;
+  if(isAfter8PM()&&$("v")&&!$("daily-recap-card")&&!isTyping()){
+    var h=recapNowHtml();
+    if(h){$("v").insertAdjacentHTML("afterbegin",h);wireRecap();}
+  }
+  maybeFireBrowser8PMNotif();
 }
 function maybeFireBrowser8PMNotif(){
   if(!isRecapEnabled()||!isAfter8PM()||demo)return;
@@ -6379,7 +6612,7 @@ function maybeFireBrowser8PMNotif(){
   var st=todaySalesStats();
   try{
     new Notification("Ledger · 8:00 PM Recap",{
-      body:st.count+" "+(st.count===1?"sale":"sales")+" today · "+money(st.prof)+" profit",
+      body:st.count+" "+(st.count===1?"sale":"sales")+" today · "+(salesHideProfit?money(st.rev)+" in":money(st.prof)+" profit"),
       tag:"ledger-8pm-"+todayStr
     });
     localStorage.setItem(RECAP_LAST_NOTIF_KEY,todayStr);
@@ -6399,7 +6632,7 @@ function liveTotals(){
   var t=formTotals();
   var r=$("o-rev"),o=$("o-prof"),pr=$("pay-route"),dh=$("disc-hint");
   if(r)r.textContent=money(t.rev);
-  if(o){o.textContent=money(t.prof)+" profit";o.className=t.prof>=0?"green":"red";}
+  if(o){o.textContent=salesHideProfit?"":money(t.prof)+" profit";o.className=t.prof>=0?"green":"red";}
   var ow=$("o-warn");if(ow)ow.textContent=(t.rev>0&&t.prof<0)?" · below cost":"";
   if(pr)pr.innerHTML=payRouteHtml();
   if(dh)dh.innerHTML=discHintHtml(t);
@@ -6446,7 +6679,7 @@ function render(){
   if(lockBtn)lockBtn.style.display=isPinSet()?"":"none";
   $("settings-btn").style.display="";
   $("help-btn").style.display="";
-  var recapTop=dailyRecapBannerHtml();
+  var recapTop=recapNowHtml();
   if(tab==="balance"){
     renderBalanceTab();
     if(recapTop)$("v").insertAdjacentHTML("afterbegin",recapTop);
@@ -6456,13 +6689,7 @@ function render(){
     wire();
     if(tab==="backup")wirePinSetup();
   }
-  var rd=$("recap-dismiss");
-  if(rd)rd.addEventListener("click",function(){
-    dismissRecapToday();
-    var rc=$("daily-recap-card");if(rc)rc.remove();
-  });
-  var rsc=$("recap-shift-close");
-  if(rsc)rsc.addEventListener("click",openShiftCloseSheet);
+  wireRecap();
   maybeFireBrowser8PMNotif();
   document.querySelectorAll("nav button, #settings-btn").forEach(function(b){
     b.classList.toggle("on",b.dataset.t===tab);});
@@ -6538,6 +6765,7 @@ function wire(){
     var pmEl=$("price-mem");
     if(pmEl)pmEl.onclick=function(ev){
       var b=ev.target.closest("[data-use-price]");if(!b)return;
+      if(b.dataset.useLine){readForm();f.items[+b.dataset.useLine].price=b.dataset.usePrice;render();return;}
       var pr=$("i-price");if(pr){pr.value=b.dataset.usePrice;liveTotals();}
     };
     document.querySelectorAll("[data-pay]").forEach(function(b){
@@ -6566,31 +6794,35 @@ function wire(){
     if(qiBtn)qiBtn.addEventListener("click",function(){stepQty(1);});
     document.querySelectorAll("[data-preset]").forEach(function(b){
       b.addEventListener("click",function(){
-        readForm();
-        var it=db.items.filter(function(i){return i.id===b.dataset.preset;})[0];
+        var it=itemById(b.dataset.preset);
         if(!it)return;
-        var x=cur();
-        x.name=it.name;x.cost=String(it.cost);x.price=String(it.price);
-        x.cat=isValidCat(it.cat)?it.cat:firstVisibleCat();
-        if(it.bk&&it.w>0){x.bk=it.bk;x.w=it.w;}else{delete x.bk;delete x.w;}
-        render();
+        addPick(function(x){
+          x.name=it.name;x.cost=String(it.cost);x.price=String(it.price);
+          x.cat=isValidCat(it.cat)?it.cat:firstVisibleCat();
+          if(it.bk&&it.w>0){x.bk=it.bk;x.w=it.w;}
+        });
       });});
-    // A size of something you buy in bulk: fills the item and takes its weight off that supply.
-    // Tapping the lit one again keeps the item but stops it coming off stock.
+    var qm=$("qp-more");
+    if(qm)qm.addEventListener("click",function(){readForm();qpAll=!qpAll;render();});
+    // The picked category stays in view in its row.
+    var qc=document.querySelector(".qp-cats .on");
+    if(qc&&qc.offsetLeft+qc.offsetWidth>qc.parentElement.clientWidth)qc.parentElement.scrollLeft=qc.offsetLeft-60;
+    // A size of something you buy in bulk: adds one and takes its weight off that supply.
+    // With the item open, tapping its lit size keeps the item but stops it coming off stock.
     document.querySelectorAll("[data-bk]").forEach(function(btn){
       btn.addEventListener("click",function(){
-        readForm();
-        var b=bulkById(btn.dataset.bk),z=b&&b.sizes[+btn.dataset.bz],x=cur();
+        var b=bulkById(btn.dataset.bk),z=b&&b.sizes[+btn.dataset.bz],x=f.act>=0?cur():null;
         if(!z)return;
-        if(x.bk===b.id&&sameW(x.w,z.g)){delete x.bk;delete x.w;}
-        else pickBulk(x,b,z);
-        render();});});
+        if(x&&x.bk===b.id&&sameW(x.w,z.g)){readForm();delete x.bk;delete x.w;render();}
+        else addPick(function(y){pickBulk(y,b,z);});});});
     var ibk=$("i-bk");
     if(ibk)ibk.addEventListener("change",function(){
       readForm();var sh=$("stock-hint");if(sh)sh.innerHTML=stockHintHtml();});
     var ic=$("items-card");
     if(ic)ic.onclick=function(ev){
       var b;
+      if((b=ev.target.closest("[data-line-dec]"))){stepLine(+b.dataset.lineDec,-1);return;}
+      if((b=ev.target.closest("[data-line-inc]"))){stepLine(+b.dataset.lineInc,1);return;}
       if((b=ev.target.closest("[data-line-rm]"))){removeLine(+b.dataset.lineRm);return;}
       if((b=ev.target.closest("[data-line]")))openLine(+b.dataset.line);
     };
@@ -7097,9 +7329,9 @@ function helpHtml(){
   var item=function(icon,title,body){
     return '<div class="help-item"><div class="help-ico">'+ICON[icon]+'</div><div><h3>'+title+'</h3>'+body+'</div></div>';};
   return item("plus","Record a sale",
-      '<p>Tap a <b>Quick pick</b> item or type one in, then the price and how they paid. '+
+      '<p>Tap a <b>Quick pick</b> item to add it (tap again for another one), or type one in. Then tap how they paid. '+
       'Profit is worked out for you: (sell price − your cost) × qty.</p>'+
-      '<p style="margin-top:8px">Selling more than one thing? Tap <b>Add another item</b>. '+
+      '<p style="margin-top:8px">Selling more than one thing? Keep tapping. <b>−</b> and <b>+</b> change how many, and tapping an item\'s name lets you change its price. '+
       'Each item keeps its own Balance category, so the cash from each one goes to the right place. '+
       'Discount, date and note are under <b>More details</b>; a discount is split across the items the same way.</p>'+
       '<p style="margin-top:8px">Sold to them before? Tap their name under the Customer box instead of typing it.</p>')+
@@ -7130,7 +7362,7 @@ function helpHtml(){
       'shows what\'s left on Quick pick, and warns you when you\'re running low. Add what you buy with <b>Restock</b> or when you Reup.</p>'+
       '<p style="margin-top:8px"><b>Bulk stock</b>: for something you buy by weight (by the lb, oz or gram) and sell in smaller sizes. '+
       'Tap <b>Add bulk stock</b>, say how much you have and which sizes you sell. On New sale, tap a size and its weight comes off that one supply. '+
-      'Tap the lit size again if that sale shouldn\'t come off stock. Ledger counts 28 g to the oz and 16 oz to the lb.</p>')+
+      'If a sale shouldn\'t come off stock, tap the item\'s name in the sale, then tap the lit size. Ledger counts 28 g to the oz and 16 oz to the lb.</p>')+
     item("shield","Keep a backup",
       '<p>Everything is saved on this device only. Every so often, go to Settings → <b>Back up everything</b> and keep the file somewhere safe. '+
       'If saving a file doesn\'t work where you open Ledger, use <b>Copy backup as text</b> and paste it into a note or an email to yourself. '+
@@ -7201,6 +7433,7 @@ function migrateDeferredSync(){
 loadBalLabels();
 loadBalHidden();
 loadLedger();
+if(isFormBlank())f.act=startAct();
 loadDraft();
 loadBal();
 loadBalBase();
@@ -7290,6 +7523,8 @@ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().
 // Register Service Worker so Ledger works offline on GitHub Pages.
 try{if("serviceWorker" in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("./sw.js").catch(function(){});}catch(e){}
 render();
+var recapTimer=setInterval(recapTick,60000);
+if(recapTimer&&recapTimer.unref)recapTimer.unref(); // (in the Node tests)
 </script>
 
 </body>
