@@ -98,9 +98,14 @@ export async function phone({ store = {}, init = "" } = {}, run) {
         const r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,h=document.elementFromPoint(x,y);
         return {x,y,w:r.width,h:r.height,reachable:!!h&&(h===e||e.contains(h))}})()`),
       async tap(sel) {
-        // Wait until it has stopped moving, e.g. while the page is still scrolling to it.
+        // Wait until it has kept still for a moment, e.g. while the page is still scrolling to it.
+        // Two looks in a row aren't enough: on a slow computer a scroll can pause between frames.
         let b = await p.box(sel)
-        for (let i = 0, was; b && i < 80 && !(was && was.x === b.x && was.y === b.y); i++) { was = b; await sleep(16); b = await p.box(sel) }
+        for (let still = Date.now(), end = still + 5000; b && Date.now() - still < 150 && Date.now() < end;) {
+          const was = b
+          await sleep(16); b = await p.box(sel)
+          if (b && (was.x !== b.x || was.y !== b.y)) still = Date.now()
+        }
         if (!b) throw new Error("Not on the page: " + sel)
         if (!b.reachable) {
           await p.ev(`[...document.querySelectorAll(${JSON.stringify(sel)})].find(x=>x.getClientRects().length).scrollIntoView({block:"center",behavior:"instant"})`)
