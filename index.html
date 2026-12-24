@@ -936,6 +936,8 @@ html[data-theme="light"] .tot-seg button.on{background:#fff;box-shadow:0 2px 6px
 .price-mem-btn:active{opacity:.75}
 .sum-head-btn{background:var(--surface-alt);border:1px solid var(--border-strong);color:var(--text-secondary);border-radius:9px;padding:6px 11px;font-size:12px;font-weight:700}
 .sum-pre{white-space:pre-wrap;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;line-height:1.5;background:var(--field);border:1px solid var(--border);border-radius:12px;padding:12px;color:var(--text);max-height:52vh;overflow:auto;margin:8px 0 0}
+.receipt-img{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--border-strong);margin-top:10px}
+.receipt-acts{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom));background:var(--surface-alt);padding:12px 0 calc(18px + env(safe-area-inset-bottom));margin:0 0 calc(-18px - env(safe-area-inset-bottom))}
 @media print{
   body *{visibility:hidden!important}
   #sheetBackdrop,#sheetBackdrop *{visibility:visible!important}
@@ -1098,7 +1100,7 @@ var editingItemId=null;
 
 var LEDGER_EXPORT_KEY="ledger_lastexport_v1";
 
-var APP_VERSION="1.10.0";
+var APP_VERSION="1.11.0";
 var THEME_KEY="ledger_theme_v1";
 function getTheme(){try{return localStorage.getItem(THEME_KEY)==="light"?"light":"dark";}catch(e){return "dark";}}
 function setTheme(mode){
@@ -2914,6 +2916,13 @@ function saleRowHtml(g,o){
     '<div class="srow-sub">'+bits.join(" · ")+'</div>'+owed+'</div>'+right+'</div>'+
     (o.open?saleDetailHtml(g,o):'')+'</div>';
 }
+// Part payments on a sale, oldest first, one per payment (a payment is split across the items).
+function salePayments(g){
+  var by=nullMap(),out=[];
+  g.lines.forEach(function(l){partsOf(l).forEach(function(p){
+    var k=p.t+"|"+p.m;if(!by[k]){by[k]={t:p.t,m:p.m,a:0};out.push(by[k]);}by[k].a+=p.a;});});
+  return out.sort(function(a,b){return new Date(a.t)-new Date(b.t);});
+}
 // What an expanded row shows: the numbers behind the sale, then its actions.
 function saleDetailHtml(g,o){
   o=o||{};
@@ -2940,13 +2949,9 @@ function saleDetailHtml(g,o){
       '<span>Category</span><b>'+esc(cat)+'</b>'+
       (sb?'<span>Off stock</span><b>'+wSmall(sb.g)+' of '+esc(bulkName(sb.b))+'</b>':'')+'</div>';
   }
-  // Part payments, one row per payment (a payment is split across the items).
-  var pays={},porder=[];
-  g.lines.forEach(function(l){partsOf(l).forEach(function(p){
-    var k=p.t+"|"+p.m;if(!pays[k]){pays[k]={t:p.t,m:p.m,a:0};porder.push(k);}pays[k].a+=p.a;});});
-  porder.sort(function(a,b){return new Date(pays[a].t)-new Date(pays[b].t);});
+  var pays=salePayments(g);
   var left=cents(g.lines.reduce(function(a,l){return a+owedOf(l);},0));
-  var parts=porder.length?'<div class="sd-facts sd-pays">'+porder.map(function(k){var p=pays[k];
+  var parts=pays.length?'<div class="sd-facts sd-pays">'+pays.map(function(p){
       return '<span>Paid '+esc(shortDate(new Date(p.t)))+' · '+(p.m==="cash"?"cash":"<span class=nw>E-Pay</span>")+'</span><b>'+money(p.a)+'</b>';}).join("")+
     (unpaid?'<span class="red">Still owed</span><b class="red">'+money(left)+'</b>':'')+'</div>':'';
   // Split when it was sold: show the two parts side by side instead.
@@ -3406,6 +3411,7 @@ function renderPeopleList(){
     var acts='<div class="cust-acts">'+
       '<button class="mini-btn" data-cust-new="'+esc(k)+'">New sale</button>'+
       '<button class="mini-btn" data-cust-repeat="'+esc(k)+'">Repeat last</button>'+
+      (st.owes>0?'<button class="mini-btn" data-cust-receipt="'+esc(k)+'">Receipt</button>':'')+
       (st.owes>0?'<button class="mini-btn" data-cust-remind="'+esc(k)+'">Reminder</button>':'')+
       '<button class="mini-btn edit" data-cust-edit="'+esc(k)+'">Edit</button></div>';
 
@@ -3435,6 +3441,7 @@ function wirePeople(){
     if((b=ev.target.closest("[data-cust-all]"))){custShowAll[b.dataset.custAll]=1;renderPeopleList();return;}
     if((b=ev.target.closest("[data-cust-new]"))){startSaleFor(b.dataset.custNew,false);return;}
     if((b=ev.target.closest("[data-cust-repeat]"))){startSaleFor(b.dataset.custRepeat,true);return;}
+    if((b=ev.target.closest("[data-cust-receipt]"))){openOwedReceipt(b.dataset.custReceipt);return;}
     if((b=ev.target.closest("[data-cust-remind]"))){openReminder(b.dataset.custRemind);return;}
     if((b=ev.target.closest("[data-cust-edit]"))){openCustEdit(b.dataset.custEdit);return;}
     if((b=ev.target.closest("[data-cust]")))toggle(b,document.activeElement===b);
@@ -6137,12 +6144,16 @@ function openTextSheet(title,lead,build,optLabel){
 function plainTitle(g){
   return g.lines.map(function(s){return (num(s.qty)!==1?fmtQty(s.qty)+"× ":"")+s.name;}).join(" + ");
 }
+function leftOn(g){return cents(g.lines.reduce(function(a,l){return a+owedOf(l);},0));}
+// Someone's sales that still have money owed on them, oldest first.
+function owedSales(c){
+  return groupSales(c.rows.filter(isUnpaidSale).sort(function(a,b){return new Date(a.date)-new Date(b.date);}))
+    .filter(function(g){return leftOn(g)>0;});
+}
 function openReminder(k){
-  var cl=customers(),c=cl.by[k];
+  var c=customers().by[k];
   if(!c)return;
-  var un=groupSales(c.rows.filter(isUnpaidSale).slice().sort(function(a,b){return new Date(a.date)-new Date(b.date);}));
-  var left=function(g){return cents(g.lines.reduce(function(a,l){return a+owedOf(l);},0));};
-  var total=cents(un.reduce(function(a,g){return a+left(g);},0));
+  var un=owedSales(c),total=cents(un.reduce(function(a,g){return a+leftOn(g);},0));
   if(!(total>0))return toast(c.name+" doesn't owe anything");
   openTextSheet("Reminder for "+c.name,
     "A message you can send them. Change the wording however you like first.",
@@ -6150,7 +6161,7 @@ function openReminder(k){
       var t="Hi "+c.name.split(" ")[0]+", just a reminder that you owe me "+money(total)+
         (un.length>1?" for "+un.length+" sales":"")+".";
       if(detail)t+="\n\n"+un.map(function(g){
-        var l=left(g);
+        var l=leftOn(g);
         return "• "+shortDate(new Date(g.s.date))+": "+plainTitle(g)+" · "+money(l)+(l<g.rev-0.004?" left of "+money(g.rev):"");
       }).join("\n");
       return t+"\n\nThanks!";
@@ -6179,6 +6190,113 @@ function receiptText(key){
 function openReceipt(key){
   if(!saleLines(key).length)return;
   openTextSheet("Receipt","A receipt you can send. Change anything you like first.",function(){return receiptText(key);});
+}
+
+/* ------------------------------------------------------------
+   RECEIPT PHOTO: everything someone still owes, as one picture
+   They get to see this, so it never shows cost, profit,
+   categories or your notes.
+   ------------------------------------------------------------ */
+function owedReceiptCanvas(c){
+  var un=owedSales(c),W=400,L=28,R=W-L,y=0,ops=[];
+  var INK="#111827",SOFT="#5b6472",RED="#c81e1e",GREEN="#0b7a4b";
+  var cv=document.createElement("canvas"),x=cv.getContext("2d");
+  var font=function(size,weight){return weight+" "+size+"px Inter,system-ui,sans-serif";};
+  // Breaks text to fit, inside a word only when the word alone is too long.
+  var wrap=function(s,w,ft){
+    x.font=ft;
+    var out=[],cur="";
+    String(s).trim().split(/\s+/).forEach(function(word){
+      if(cur&&x.measureText(cur+" "+word).width<=w){cur+=" "+word;return;}
+      if(cur){out.push(cur);cur="";}
+      Array.from(word).forEach(function(ch){
+        if(cur&&x.measureText(cur+ch).width>w){out.push(cur);cur="";}
+        cur+=ch;
+      });
+    });
+    out.push(cur);
+    return out;
+  };
+  var put=function(s,px,py,ft,col,align){ops.push(function(){x.font=ft;x.fillStyle=col;x.textAlign=align||"left";x.fillText(s,px,py);});};
+  // Text on the left (as many lines as it needs) with an amount on the right.
+  var row=function(s,amt,size,weight,col){
+    var ft=font(size,weight),lh=Math.round(size*1.4),aw=0;
+    if(amt){x.font=ft;aw=x.measureText(amt).width+16;}
+    wrap(s,R-L-aw,ft).forEach(function(line,i){
+      y+=lh;put(line,L,y,ft,col);
+      if(!i&&amt)put(amt,R,y,ft,col,"right");
+    });
+  };
+  var rule=function(col){var at=y;ops.push(function(){x.fillStyle=col;x.fillRect(L,at,R-L,1);});};
+  var total=0,sold=0;
+  y=24;row("Receipt",FMT_SHORT_YR.format(new Date()),24,800,INK);
+  y+=4;row("For "+c.name,"",16,600,INK);
+  row(un.length+" unpaid "+(un.length===1?"sale":"sales"),"",14,500,SOFT);
+  un.forEach(function(g){
+    var d=new Date(g.s.date),t=timeOf(d),left=leftOn(g),pays=salePayments(g);
+    var off=cents(g.lines.reduce(function(a,l){return a+(l.off||0);},0));
+    total+=left;sold+=g.rev;
+    y+=16;rule("#d5d9e0");y+=8;
+    row(prettyDay(localISODate(d))+(t?", "+t:""),"",13,600,SOFT);y+=2;
+    g.lines.forEach(function(l){
+      var amt=cents(l.rev+(l.off||0)),many=num(l.qty)!==1;
+      row((many?fmtQty(l.qty)+" × ":"")+l.name,money(amt),16,600,INK);
+      if(many&&cents(l.price*l.qty)===amt)row(money(l.price)+" each","",13,500,SOFT);
+    });
+    if(off>0)row("Discount","−"+money(off),14,500,SOFT);
+    if(pays.length){
+      if(g.lines.length>1||off>0)row("Sale total",money(g.rev),14,600,INK);
+      pays.forEach(function(p){row("Paid "+shortDate(new Date(p.t))+" · "+(p.m==="cash"?"Cash":"E-Pay"),"−"+money(p.a),14,600,GREEN);});
+    }
+    if(pays.length||off>0||g.lines.length>1)row("Left to pay",money(left),14,700,INK);
+  });
+  total=cents(total);sold=cents(sold);
+  y+=16;rule(INK);y+=8;
+  if(sold>total){row("Total of these sales",money(sold),14,500,SOFT);row("Already paid","−"+money(cents(sold-total)),14,600,GREEN);y+=4;}
+  row("Total owed",money(total),24,800,RED);
+  y+=12;row("Thank you!","",14,500,SOFT);
+  y+=26;
+  // Sharp enough to zoom into, but inside the biggest picture an iPhone can draw.
+  var k=Math.min(3,Math.sqrt(16e6/(W*y)),16000/y);
+  cv.width=Math.floor(W*k);cv.height=Math.floor(y*k);
+  x.scale(k,k);x.fillStyle="#fff";x.fillRect(0,0,W,y+1);
+  ops.forEach(function(op){op();});
+  return {canvas:cv,total:total,n:un.length};
+}
+function openOwedReceipt(k){
+  var c=customers().by[k];
+  if(!c)return;
+  if(!owedSales(c).length)return toast(c.name+" doesn't owe anything");
+  var fail=function(){toast("Couldn't make the photo on this device. Try Reminder instead.",3000);};
+  var made;
+  try{
+    made=owedReceiptCanvas(c);
+    // The picture is ready before the sheet opens: phones only allow Share straight after a tap.
+    made.canvas.toBlob(function(blob){if(blob)showOwedReceipt(c,made,blob);else fail();},"image/png");
+  }catch(e){fail();}
+}
+function showOwedReceipt(c,made,blob){
+  var name="receipt-"+(custKey(c.name).replace(/[\\/:*?"<>|.\s]+/g,"-").replace(/^-+|-+$/g,"")||"customer")+"-"+localISODate()+".png";
+  var file=null,url=URL.createObjectURL(blob);
+  try{
+    var fl=new File([blob],name,{type:"image/png"});
+    if(navigator.share&&navigator.canShare&&navigator.canShare({files:[fl]}))file=fl;
+  }catch(e){}
+  var save=function(){saveFile(name,blob,"image/png");};
+  openSheet(sheetHead("Receipt for "+c.name)+
+    '<p class="sheet-lead">Everything they still owe, in one photo. Your costs, profit and notes aren\'t on it.</p>'+
+    '<img class="receipt-img" id="or-img" src="'+url+'" width="'+made.canvas.width+'" height="'+made.canvas.height+'" alt="'+
+      esc("Receipt for "+c.name+": "+made.n+" unpaid "+(made.n===1?"sale":"sales")+", "+money(made.total)+" owed")+'">'+
+    '<div class="modal-actions receipt-acts">'+
+      (file?'<button class="cancel" id="or-save">Save photo</button><button class="save" id="or-share">Share photo</button>'
+        :'<button class="cancel" data-sheet-close>Close</button><button class="save" id="or-save">Save photo</button>')+'</div>',
+    function(){
+      $("or-save").onclick=save;
+      if(file)$("or-share").onclick=function(){
+        try{navigator.share({files:[file]}).then(null,function(err){if(!err||err.name!=="AbortError")save();});}
+        catch(e){save();}
+      };
+    },function(){URL.revokeObjectURL(url);});
 }
 
 /* ------------------------------------------------------------
@@ -6501,6 +6619,7 @@ function maybeWhatsNew(){
   openSheet(sheetHead("New in Ledger "+APP_VERSION)+
     '<p class="sheet-lead">Your sales, people and Balance are all still here. Here\'s what changed:</p>'+
     '<ul class="wn-list">'+
+    li("One photo of everything someone owes (1.11.0)","Under <b>People</b>, tap a name and then <b>Receipt</b>. You get one picture with every unpaid sale, what they've already paid, and the total owed, ready to share or save. Your costs, profit and notes aren't on it.")+
     li("Made for a line of customers (1.10.0)","<b>Quick pick</b> shows your items as big buttons. Tap an item to add it, tap again for another one, and use <b>−</b> and <b>+</b> to change how many. Tap its name to change the price. "+
       "After a cash sale, <b>Give back</b> shows the change in large numbers. Every new sale starts on <b>Cash</b>, so check it before recording an E-Pay sale. "+
       "<b>Close shift</b> can count the <b>Whole drawer</b> as one total, and <b>Hide profit</b> now covers New sale too.")+
@@ -7347,7 +7466,7 @@ function helpHtml(){
     item("people","People",
       '<p>Everyone you\'ve sold to by name: what they\'ve spent and who still owes you. Tap a name to mark their sales paid, '+
       'or enter what they gave you under <b>Got a payment?</b> if they paid part of it. Part payments go to their oldest unpaid sale first.</p>'+
-      '<p style="margin-top:8px"><b>New sale</b> and <b>Repeat last</b> start a sale for them, <b>Reminder</b> writes a message about what they owe, '+
+      '<p style="margin-top:8px"><b>New sale</b> and <b>Repeat last</b> start a sale for them, <b>Receipt</b> makes one photo of everything they still owe, <b>Reminder</b> writes a message about what they owe, '+
       'and <b>Edit</b> fixes a name (or puts two spellings of the same person together) and keeps a note.</p>')+
     item("chart","Totals",
       '<p>Money in for the week, month or year, split into cash and <span class=nw>E-Pay</span>, with your best days, top items and top customers. '+

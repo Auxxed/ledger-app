@@ -8,7 +8,7 @@ const read = f => fs.readFileSync(new URL("./fixtures/" + f, import.meta.url), "
 const old = JSON.parse(read("book-1.9.2.json")), NUMBERS = read("numbers.js")
 // The same book without the half-typed sale
 const { ledger_draft_v1: draft, ...book } = old.store
-const store = { ...book, ledger_recap_enabled_v1: "0", ledger_seen_version_v1: "1.10.0" }
+const store = { ...book, ledger_recap_enabled_v1: "0", ledger_seen_version_v1: "1.11.0" }
 const item = name => `[data-preset="${JSON.parse(book["ledger.v2"]).items.find(i => i.name === name).id}"]`
 const last = (p, n = 1) => p.ev(`db.sales.slice(0,${n}).map(s=>[s.name,s.qty,s.rev,s.pay])`)
 
@@ -184,5 +184,30 @@ describe("rush hour", { concurrency: 4 }, () => {
     assert.equal(await p.ev(`saleLines(${JSON.stringify(key)}).length`), 2)
     await p.tap("#undoBtn")
     assert.equal(await p.ev("db.sales.length"), n)
+  }))
+
+  test("Receipt puts everything someone owes in one photo, with nothing private on it", () => phone({ store,
+    init: `window.shared=[];navigator.canShare=()=>true;navigator.share=async d=>{shared.push(d)};window.drawn=[];
+      {const real=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,...a){drawn.push(t);return real.call(this,t,...a)}}` }, async p => {
+    await p.ev(`db.sales.filter(s=>custKey(s.cust)==="marcus").forEach(s=>{s.note="secret note"})`)
+    const before = await p.ev("JSON.stringify(db)")
+    const owes = await p.ev(`money(db.sales.filter(s=>custKey(s.cust)==="marcus").reduce((a,s)=>a+owedOf(s),0))`)
+    await p.tap("nav [data-t=owed]"); await p.tap('[data-cust="marcus"]'); await p.tap('[data-cust-receipt="marcus"]')
+    await p.until(`document.querySelector("#or-img")?.naturalWidth>0`)
+    const words = await p.ev("drawn")
+    for (const w of ["For Marcus", "2 unpaid sales", "2 × Iced tea", "3 × Cookie", "Chicken plate", "−$4.44", "−$3.33"]) assert.ok(words.includes(w), w + " is missing: " + words)
+    assert.equal(words[words.indexOf("Total owed") + 1], owes)
+    assert.doesNotMatch(words.join(" "), /secret|profit|cost/i)
+    assert.ok((await p.box("#or-share")).reachable, "Share is on screen without scrolling")
+    await p.tap("#or-share")
+    assert.deepEqual(await p.ev("shared.map(d=>[Object.keys(d).join(),d.files.length,d.files[0].type])"), [["files", 1, "image/png"]])
+    assert.equal(await p.ev("JSON.stringify(db)"), before, "making one changes nothing in the book")
+  }))
+
+  test("a very long tab is still one photo, within what an iPhone can draw", () => phone({ store }, async p => {
+    const r = await p.ev(`(()=>{const rows=[];for(let i=0;i<300;i++)rows.push(normSale({id:"z"+i,date:new Date(2026,0,1,9,i).toISOString(),name:i?"Rib plate":"W".repeat(90),qty:2,cost:1,price:18,pay:"debt",cust:"Al"}));
+      const m=owedReceiptCanvas({name:"Al",rows}),c=m.canvas,q=c.getContext("2d").getImageData(0,c.height-Math.round(c.height*0.004),c.width,1).data;
+      return [m.n,m.total,c.width*c.height<=16777216,q[0]]})()`)
+    assert.deepEqual(r, [300, 10800, true, 255])
   }))
 })
