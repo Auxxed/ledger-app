@@ -1100,7 +1100,7 @@ var editingItemId=null;
 
 var LEDGER_EXPORT_KEY="ledger_lastexport_v1";
 
-var APP_VERSION="1.11.0";
+var APP_VERSION="1.11.1";
 var THEME_KEY="ledger_theme_v1";
 function getTheme(){try{return localStorage.getItem(THEME_KEY)==="light"?"light":"dark";}catch(e){return "dark";}}
 function setTheme(mode){
@@ -6233,9 +6233,9 @@ function owedReceiptCanvas(c){
   y+=4;row("For "+c.name,"",16,600,INK);
   row(un.length+" unpaid "+(un.length===1?"sale":"sales"),"",14,500,SOFT);
   un.forEach(function(g){
-    var d=new Date(g.s.date),t=timeOf(d),left=leftOn(g),pays=salePayments(g);
+    var d=new Date(g.s.date),t=timeOf(d),pays=salePayments(g);
     var off=cents(g.lines.reduce(function(a,l){return a+(l.off||0);},0));
-    total+=left;sold+=g.rev;
+    total+=leftOn(g);sold+=g.rev;
     y+=16;rule("#d5d9e0");y+=8;
     row(prettyDay(localISODate(d))+(t?", "+t:""),"",13,600,SOFT);y+=2;
     g.lines.forEach(function(l){
@@ -6248,7 +6248,6 @@ function owedReceiptCanvas(c){
       if(g.lines.length>1||off>0)row("Sale total",money(g.rev),14,600,INK);
       pays.forEach(function(p){row("Paid "+shortDate(new Date(p.t))+" · "+(p.m==="cash"?"Cash":"E-Pay"),"−"+money(p.a),14,600,GREEN);});
     }
-    if(pays.length||off>0||g.lines.length>1)row("Left to pay",money(left),14,700,INK);
   });
   total=cents(total);sold=cents(sold);
   y+=16;rule(INK);y+=8;
@@ -6619,7 +6618,7 @@ function maybeWhatsNew(){
   openSheet(sheetHead("New in Ledger "+APP_VERSION)+
     '<p class="sheet-lead">Your sales, people and Balance are all still here. Here\'s what changed:</p>'+
     '<ul class="wn-list">'+
-    li("One photo of everything someone owes (1.11.0)","Under <b>People</b>, tap a name and then <b>Receipt</b>. You get one picture with every unpaid sale, what they've already paid, and the total owed, ready to share or save. Your costs, profit and notes aren't on it.")+
+    li("One photo of everything someone owes (1.11)","Under <b>People</b>, tap a name and then <b>Receipt</b>. You get one picture with every unpaid sale, what they've already paid, and the total owed, ready to share or save. Your costs, profit and notes aren't on it.")+
     li("Made for a line of customers (1.10.0)","<b>Quick pick</b> shows your items as big buttons. Tap an item to add it, tap again for another one, and use <b>−</b> and <b>+</b> to change how many. Tap its name to change the price. "+
       "After a cash sale, <b>Give back</b> shows the change in large numbers. Every new sale starts on <b>Cash</b>, so check it before recording an E-Pay sale. "+
       "<b>Close shift</b> can count the <b>Whole drawer</b> as one total, and <b>Hide profit</b> now covers New sale too.")+

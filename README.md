@@ -4,7 +4,7 @@ A sales book for the hour you're actually selling. A booth, a pop-up, a food sta
 
 No account and no subscription. After one visit it opens with no connection. The book stays in the browser on that device.
 
-**Try it:** [auxxed.github.io/ledger-app](https://auxxed.github.io/ledger-app/) (Ledger 1.11.0)
+**Try it:** [auxxed.github.io/ledger-app](https://auxxed.github.io/ledger-app/) (Ledger 1.11.1)
 
 On a fresh open, tap **See it with sample data**. That fills the app with a made-up stand so you can click around. Your own numbers are not touched, and nothing you do in the demo is saved.
 

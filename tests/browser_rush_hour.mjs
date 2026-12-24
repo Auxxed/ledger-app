@@ -8,7 +8,7 @@ const read = f => fs.readFileSync(new URL("./fixtures/" + f, import.meta.url), "
 const old = JSON.parse(read("book-1.9.2.json")), NUMBERS = read("numbers.js")
 // The same book without the half-typed sale
 const { ledger_draft_v1: draft, ...book } = old.store
-const store = { ...book, ledger_recap_enabled_v1: "0", ledger_seen_version_v1: "1.11.0" }
+const store = { ...book, ledger_recap_enabled_v1: "0", ledger_seen_version_v1: "1.11.1" }
 const item = name => `[data-preset="${JSON.parse(book["ledger.v2"]).items.find(i => i.name === name).id}"]`
 const last = (p, n = 1) => p.ev(`db.sales.slice(0,${n}).map(s=>[s.name,s.qty,s.rev,s.pay])`)
 
@@ -197,7 +197,7 @@ describe("rush hour", { concurrency: 4 }, () => {
     const words = await p.ev("drawn")
     for (const w of ["For Marcus", "2 unpaid sales", "2 × Iced tea", "3 × Cookie", "Chicken plate", "−$4.44", "−$3.33"]) assert.ok(words.includes(w), w + " is missing: " + words)
     assert.equal(words[words.indexOf("Total owed") + 1], owes)
-    assert.doesNotMatch(words.join(" "), /secret|profit|cost/i)
+    assert.doesNotMatch(words.join(" "), /secret|profit|cost|left to pay/i)
     assert.ok((await p.box("#or-share")).reachable, "Share is on screen without scrolling")
     await p.tap("#or-share")
     assert.deepEqual(await p.ev("shared.map(d=>[Object.keys(d).join(),d.files.length,d.files[0].type])"), [["files", 1, "image/png"]])
