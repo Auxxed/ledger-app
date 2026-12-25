@@ -216,7 +216,7 @@ describe("rush hour", { concurrency: 4 }, () => {
     assert.equal(await p.ev("db.sales.length"), n)
   }))
 
-  test("People: unpaid tabs first, then the most sales", () => phone({ store }, async p => {
+  test("People: unpaid tabs first, then most sales, recent or most profit", () => phone({ store }, async p => {
     // Big spent the most in one sale, Reg bought most often, Tab owes $1. Cart is one sale of three items.
     await p.ev(`(()=>{let i=0;const add=(cust,price,pay,grp)=>db.sales.push(normSale({id:"o"+i,date:new Date(2026,0,1,9,i++).toISOString(),name:"X",qty:1,cost:0,price,pay,cust,grp}));
       db.sales=[];add("Big",500,"cash");for(let k=0;k<3;k++)add("Reg",2,"cash");add("Tab",1,"debt");add("Tab2",90,"debt");add("Tab",1,"cash");
@@ -226,6 +226,16 @@ describe("rush hour", { concurrency: 4 }, () => {
     assert.deepEqual(await names(), ["tab", "tab2", "reg", "big", "cart"])
     await p.ev(`db.sales.forEach(s=>{if(s.pay==="debt")settleSale(s,"cash")});render()`)
     assert.deepEqual(await names(), ["reg", "tab", "big", "tab2", "cart"], "paying up drops them back into the regular order")
+    // The other orders keep unpaid tabs on top too, and the choice is remembered
+    await p.ev(`db.sales.push(normSale({id:"d",date:new Date(2025,0,1).toISOString(),name:"X",qty:1,cost:0,price:1,pay:"debt",cust:"Late"}));render()`)
+    await p.tap("[data-psort=last]")
+    assert.deepEqual(await names(), ["late", "cart", "tab", "tab2", "reg", "big"])
+    await p.tap("[data-psort=profit]")
+    assert.deepEqual(await names(), ["late", "big", "tab2", "cart", "reg", "tab"])
+    assert.equal(await p.ev(`localStorage.getItem("ledger_people_sort_v1")`), "profit")
+    await p.tap("#people-hide-profit")
+    assert.equal(await p.box("[data-psort=profit]"), null, "the order can't give away hidden profit")
+    assert.deepEqual(await names(), ["late", "reg", "tab", "big", "tab2", "cart"])
   }))
 
   test("Receipt puts everything someone owes in one photo, with nothing private on it", () => phone({ store,

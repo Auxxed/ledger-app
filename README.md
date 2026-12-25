@@ -35,7 +35,7 @@ The Quick pick picture shows an order for a rib plate, a lemonade, and chips, pa
 - **Price per item.** Each item in the sale has its own price box. Change it for this customer and your Quick pick price stays as it was.
 - **Change.** Tap what they handed you, and the change to give back stays on screen in large numbers after you record the sale.
 - **Sales.** Every sale, grouped by day. Search, and filter by how it was paid, the date, or the category.
-- **People.** Customers by name, unpaid tabs first and then whoever buys most often, what they still owe, partial payments, and a short note. **Receipt** puts everything someone still owes into one photo you can send them.
+- **People.** Customers by name, unpaid tabs first and then sorted by most sales, recent sales, or most profit, what they still owe, partial payments, and a short note. **Receipt** puts everything someone still owes into one photo you can send them.
 - **Totals.** Week, month, or year. Cash and E-Pay stay separate. Category totals, expenses, and what's left over after them.
 - **Balance.** Physical cash split by category, profit on its own, and an E-Pay wallet. Move cash between stacks, Reup a stack back to $0, or take profit out.
 - **Close shift.** Count the whole drawer as one total, or each category's cash on its own, against what Ledger expects.

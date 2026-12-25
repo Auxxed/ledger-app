@@ -3304,6 +3304,21 @@ function settleSale(s,method){
 }
 
 var peopleQ="";
+// How People is ordered: "n" most sales, "last" bought most recently, "profit" most profit.
+var PEOPLE_SORT_KEY="ledger_people_sort_v1",peopleSort="n";
+try{peopleSort=localStorage.getItem(PEOPLE_SORT_KEY)||"n";}catch(e){}
+// Most profit isn't offered while profit is hidden: the order alone would give it away.
+function peopleSortNow(){return peopleSort==="last"||(peopleSort==="profit"&&!salesHideProfit)?peopleSort:"n";}
+function setPeopleSort(v){
+  peopleSort=v;
+  if(!demo)try{localStorage.setItem(PEOPLE_SORT_KEY,v);}catch(e){}
+}
+function peopleSortHtml(){
+  return [["n","Most sales"],["last","Recent sales"],["profit","Most profit"]].map(function(o){
+    if(o[0]==="profit"&&salesHideProfit)return "";
+    var on=peopleSortNow()===o[0];
+    return '<button type="button" data-psort="'+o[0]+'" class="'+(on?"on":"")+'" aria-pressed="'+on+'">'+o[1]+'</button>';}).join("");
+}
 function vOwed(){
   var un=db.sales.filter(isUnpaidSale);
   var tot=un.reduce(function(a,b){return a+owedOf(b);},0),unN=countSales(un);
@@ -3321,9 +3336,10 @@ function vOwed(){
 
   return head+
     '<div class="row" style="margin:20px 4px 10px"><div><div class="sec" style="margin:0">Customers</div>'+
-    '<div class="tiny">'+cl.order.length+' '+(cl.order.length===1?"person":"people")+' · '+(tot>0?"unpaid first, then ":"")+'most sales</div></div>'+
+    '<div class="tiny">'+cl.order.length+' '+(cl.order.length===1?"person":"people")+(tot>0?' · unpaid tabs stay on top':'')+'</div></div>'+
     hideProfitBtnHtml("people-hide-profit")+'</div>'+
     (cl.order.length>=5?'<div class="toolbar"><input type="text" id="people-search" placeholder="Search people" value="'+esc(peopleQ)+'"></div>':'')+
+    (cl.order.length>1?'<div class="seg" id="people-sort" role="group" aria-label="Sort people"></div>':'')+
     '<div id="people-list"></div>';
 }
 
@@ -3351,13 +3367,15 @@ function renderPeopleList(){
       last:new Date(rows[0].date)
     };
   });
+  var sortBy=peopleSortNow(),sortEl=$("people-sort");
+  if(sortEl)sortEl.innerHTML=peopleSortHtml();
   var noteOf=function(k){return (db.people[k]&&db.people[k].note)||"";};
   var limitOf=function(k){return (db.people[k]&&db.people[k].limit)||0;};
   var order=cl.order.filter(function(k){return !q||k.indexOf(q)!==-1||noteOf(k).toLowerCase().indexOf(q)!==-1;});
   order.sort(function(a,b){
-    // Anyone with an unpaid tab first, then whoever has the most sales (a tie goes to who spent more).
+    // Anyone with an unpaid tab first, then the picked order (ties go to more sales, then more spent).
     var x=stats[a],y=stats[b];
-    return (y.owes>0)-(x.owes>0)||y.n-x.n||y.spent-x.spent;
+    return (y.owes>0)-(x.owes>0)||(sortBy==="last"?y.last-x.last:sortBy==="profit"?cents(y.profit-x.profit):0)||y.n-x.n||y.spent-x.spent;
   });
   if(!order.length){box.innerHTML='<div class="muted">No one matches "'+esc(peopleQ)+'".</div>';return;}
 
@@ -3436,6 +3454,12 @@ function wirePeople(){
   var inp=$("people-search");
   if(inp)inp.addEventListener("input",renderPeopleList);
   wireHideProfitBtn("people-hide-profit",renderPeopleList);
+  var ps=$("people-sort");
+  if(ps)ps.onclick=function(ev){
+    var b=ev.target.closest("[data-psort]");if(!b)return;
+    setPeopleSort(b.dataset.psort);renderPeopleList();
+    byData(ps,"psort",peopleSort).focus({preventScroll:true});
+  };
   var box=$("people-list");
   if(!box)return;
   var toggle=function(card,refocus){
@@ -6630,7 +6654,7 @@ function maybeWhatsNew(){
   openSheet(sheetHead("New in Ledger "+APP_VERSION)+
     '<p class="sheet-lead">Your sales, people and Balance are all still here. Here\'s what changed:</p>'+
     '<ul class="wn-list">'+
-    li("Your regulars come first (1.12.1)","<b>People</b> is now in order of who has the most sales. Anyone with an unpaid tab always stays at the top.")+
+    li("Sort your people (1.12.1)","Under <b>People</b>, pick <b>Most sales</b>, <b>Recent sales</b> or <b>Most profit</b>. Anyone with an unpaid tab always stays at the top.")+
     li("Change a price right on the order (1.12)","Every item in a sale now has its own price box. Tap it and type what you're charging this time. It only changes this sale; your <b>Quick pick</b> price stays the same.")+
     li("One photo of everything someone owes (1.11)","Under <b>People</b>, tap a name and then <b>Receipt</b>. You get one picture with every unpaid sale, what they've already paid, and the total owed, ready to share or save. Your costs, profit and notes aren't on it.")+
     li("Made for a line of customers (1.10.0)","<b>Quick pick</b> shows your items as big buttons. Tap an item to add it, tap again for another one, and use <b>−</b> and <b>+</b> to change how many. Tap its name to change the price. "+
