@@ -179,7 +179,7 @@ nav button.on svg{background:var(--accent-bg)}
 .line-name{display:block;font-weight:700;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .line-none{color:var(--text-tertiary);font-weight:600}
 .line-sub{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--text-secondary);margin-top:4px;min-width:0;white-space:nowrap}
-.line-amt{flex-shrink:0;font-weight:700;font-size:15px}
+.line-amt{font-weight:700;color:var(--text)}
 .line-x{flex-shrink:0;width:44px;border:none;background:none;color:var(--text-tertiary);display:flex;align-items:center;
   justify-content:center;padding:0;border-radius:0 12px 12px 0}
 .line-x svg{width:17px;height:17px}
@@ -215,7 +215,13 @@ nav button.on svg{background:var(--accent-bg)}
 .line .line-step{flex-shrink:0;align-self:center;width:112px;margin-right:4px}
 .line-step span{flex:1;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums}
 .line-step svg{width:15px;height:15px}
-.line-step+.line-amt{align-self:center;min-width:56px;text-align:right;padding-right:11px}
+.line .line-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;line-height:1.2;overflow-wrap:anywhere}
+.line-price{flex-shrink:0;align-self:center;width:78px;margin:3px 8px 4px 4px}
+.line-price span{display:block;font-size:11px;line-height:13px;font-weight:600;color:var(--text-secondary);text-align:center}
+.line-price input{display:block;height:40px;padding:4px 6px;text-align:center;font-weight:700;background:var(--surface)}
+.line-price+.line-x{margin-left:-6px}
+/* Small phones: the name gets the first row to itself */
+@media (max-width:374px){.line.has-step{flex-wrap:wrap}.line.has-step .line-open{flex:1 0 100%;padding-bottom:2px}.line.has-step .line-step{margin-left:12px;margin-right:auto}}
 .line-warn{font-size:12.5px;line-height:1.4;color:var(--text-secondary);margin:-3px 4px 0}
 /* Hide profit: your cost shows as dots until you tap into it */
 input.masked:not(:focus){-webkit-text-security:disc}
@@ -1100,7 +1106,7 @@ var editingItemId=null;
 
 var LEDGER_EXPORT_KEY="ledger_lastexport_v1";
 
-var APP_VERSION="1.11.1";
+var APP_VERSION="1.12.0";
 var THEME_KEY="ledger_theme_v1";
 function getTheme(){try{return localStorage.getItem(THEME_KEY)==="light"?"light":"dark";}catch(e){return "dark";}}
 function setTheme(mode){
@@ -2238,32 +2244,37 @@ function itemEditorHtml(x,i,multi,itemOpts){
     '<div class="line-head"><div class="lab">Item '+(i+1)+'</div>'+
     (x.paid>0?'':'<button class="line-rm" data-line-rm="'+i+'">Remove</button>')+'</div>'+body+'</div>';
 }
-// An item that isn't open: tap to edit it, − and + for how many, × to take it out of the sale.
+// The price box on a line. It changes this sale only, never the Quick pick item.
+function linePriceHtml(x,i,lab){
+  var raw=String(x.price==null?"":x.price).trim(),p=parseFloat(raw);
+  var v=isFinite(p)&&Math.abs(cents(p)-p)<1e-9?p.toFixed(2):raw;
+  return '<label class="line-price"><span>$ each</span><input data-line-price="'+i+'" type="number" inputmode="decimal" step="0.01" min="0" value="'+esc(v)+
+    '" placeholder="0.00" aria-label="Price each for '+lab+'"></label>';
+}
+// An item that isn't open: type in its price box to change the price, tap the name to edit the rest, − and + for how many, × to take it out of the sale.
 function itemLineHtml(x,i){
-  var n=itemNums(x),nm=String(x.name||"").trim();
+  var n=itemNums(x),nm=String(x.name||"").trim(),lab=nm?esc(nm):"item "+(i+1);
   if(!editing){
-    var warn=stockHintFor(x),lab=nm?esc(nm):"item "+(i+1);
+    var warn=stockHintFor(x);
     if(!lineBulk(x)&&warn.indexOf('class="amber"')===-1&&warn.indexOf('class="red"')===-1)warn=""; // plenty left
-    return '<div class="line">'+
+    return '<div class="line has-step">'+
       '<button type="button" class="line-open" data-line="'+i+'" aria-label="Change '+lab+'">'+
         '<span class="line-main"><span class="line-name">'+(nm?esc(nm):'<span class="line-none">Item '+(i+1)+' · not filled in</span>')+'</span>'+
-        '<span class="line-sub"><span class="cat-dot" style="background:'+catColor(x.cat)+'"></span><span>'+money(n.p)+' each</span></span></span>'+
+        '<span class="line-sub"><span class="cat-dot" style="background:'+catColor(x.cat)+'"></span><span><b class="line-amt">'+money(n.rev)+'</b> total</span></span></span>'+
       '</button>'+
       '<div class="qty-step line-step"><button type="button" data-line-dec="'+i+'" aria-label="'+(n.q<=1?"Remove ":"One less ")+lab+'">'+(n.q<=1?ICON.x:"−")+'</button>'+
         '<span>'+fmtQty(n.q)+'</span>'+
-        '<button type="button" data-line-inc="'+i+'" aria-label="One more '+lab+'">+</button></div>'+
-      '<span class="line-amt">'+money(n.rev)+'</span>'+
+        '<button type="button" data-line-inc="'+i+'" aria-label="One more '+lab+'">+</button></div>'+linePriceHtml(x,i,lab)+
     '</div>'+(warn?'<div class="line-warn">'+warn+'</div>':'');
   }
   return '<div class="line">'+
-    '<button class="line-open" data-line="'+i+'">'+
+    '<button class="line-open" data-line="'+i+'" aria-label="Change '+lab+'">'+
       '<span class="line-main"><span class="line-name">'+
         (nm?(n.q!==1?fmtQty(n.q)+"× ":"")+esc(nm):'<span class="line-none">Item '+(i+1)+' · not filled in</span>')+'</span>'+
-      '<span class="line-sub"><span>'+money(n.p)+' each</span><span class="cat-tag">'+esc(balLabelsArr[x.cat]||"")+'</span></span></span>'+
-      '<span class="line-amt">'+money(n.rev)+'</span>'+
-    '</button>'+
+      '<span class="line-sub"><span><b class="line-amt">'+money(n.rev)+'</b> total</span><span class="cat-tag">'+esc(balLabelsArr[x.cat]||"")+'</span></span></span>'+
+    '</button>'+linePriceHtml(x,i,lab)+
     (x.paid>0?'<span class="line-x-gap"></span>' // part-paid: stays in the sale
-      :'<button class="line-x" data-line-rm="'+i+'" aria-label="Remove '+(nm?esc(nm):"item "+(i+1))+'">'+ICON.x+'</button>')+
+      :'<button class="line-x" data-line-rm="'+i+'" aria-label="Remove '+lab+'">'+ICON.x+'</button>')+
   '</div>';
 }
 // A line under the category picker, only when the cash doesn't simply go into the picked
@@ -6618,6 +6629,7 @@ function maybeWhatsNew(){
   openSheet(sheetHead("New in Ledger "+APP_VERSION)+
     '<p class="sheet-lead">Your sales, people and Balance are all still here. Here\'s what changed:</p>'+
     '<ul class="wn-list">'+
+    li("Change a price right on the order (1.12)","Every item in a sale now has its own price box. Tap it and type what you're charging this time. It only changes this sale; your <b>Quick pick</b> price stays the same.")+
     li("One photo of everything someone owes (1.11)","Under <b>People</b>, tap a name and then <b>Receipt</b>. You get one picture with every unpaid sale, what they've already paid, and the total owed, ready to share or save. Your costs, profit and notes aren't on it.")+
     li("Made for a line of customers (1.10.0)","<b>Quick pick</b> shows your items as big buttons. Tap an item to add it, tap again for another one, and use <b>−</b> and <b>+</b> to change how many. Tap its name to change the price. "+
       "After a cash sale, <b>Give back</b> shows the change in large numbers. Every new sale starts on <b>Cash</b>, so check it before recording an E-Pay sale. "+
@@ -6944,6 +6956,17 @@ function wire(){
       if((b=ev.target.closest("[data-line-rm]"))){removeLine(+b.dataset.lineRm);return;}
       if((b=ev.target.closest("[data-line]")))openLine(+b.dataset.line);
     };
+    // Change what one item goes for, right on its line.
+    document.querySelectorAll("[data-line-price]").forEach(function(e){
+      e.addEventListener("focus",function(){e.select();}); // typing replaces the old price
+      e.addEventListener("input",function(){
+        var x=f.items[+e.dataset.linePrice];if(!x)return;
+        x.price=e.value;
+        e.closest(".line").querySelector(".line-amt").textContent=money(itemNums(x).rev);
+        liveTotals();
+      });
+      e.addEventListener("keydown",function(ev){if(ev.key==="Enter"){ev.preventDefault();e.blur();}});
+    });
     var al=$("add-line");
     if(al)al.addEventListener("click",addLine);
     var md=$("md-toggle");
@@ -7449,7 +7472,7 @@ function helpHtml(){
   return item("plus","Record a sale",
       '<p>Tap a <b>Quick pick</b> item to add it (tap again for another one), or type one in. Then tap how they paid. '+
       'Profit is worked out for you: (sell price − your cost) × qty.</p>'+
-      '<p style="margin-top:8px">Selling more than one thing? Keep tapping. <b>−</b> and <b>+</b> change how many, and tapping an item\'s name lets you change its price. '+
+      '<p style="margin-top:8px">Selling more than one thing? Keep tapping. <b>−</b> and <b>+</b> change how many, and the price box on each item changes what you charge for it in this sale only. Tap an item\'s name to change anything else about it. '+
       'Each item keeps its own Balance category, so the cash from each one goes to the right place. '+
       'Discount, date and note are under <b>More details</b>; a discount is split across the items the same way.</p>'+
       '<p style="margin-top:8px">Sold to them before? Tap their name under the Customer box instead of typing it.</p>')+

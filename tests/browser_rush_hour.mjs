@@ -8,7 +8,7 @@ const read = f => fs.readFileSync(new URL("./fixtures/" + f, import.meta.url), "
 const old = JSON.parse(read("book-1.9.2.json")), NUMBERS = read("numbers.js")
 // The same book without the half-typed sale
 const { ledger_draft_v1: draft, ...book } = old.store
-const store = { ...book, ledger_recap_enabled_v1: "0", ledger_seen_version_v1: "1.11.1" }
+const store = { ...book, ledger_recap_enabled_v1: "0", ledger_seen_version_v1: "1.12.0" }
 const item = name => `[data-preset="${JSON.parse(book["ledger.v2"]).items.find(i => i.name === name).id}"]`
 const last = (p, n = 1) => p.ev(`db.sales.slice(0,${n}).map(s=>[s.name,s.qty,s.rev,s.pay])`)
 
@@ -68,6 +68,36 @@ describe("rush hour", { concurrency: 4 }, () => {
     assert.equal(await p.text("#o-rev"), "$0.00")
     await p.tap("#undoBtn")
     assert.deepEqual(await p.ev(`f.items.map(x=>[x.name,x.price])`), [["Rib plate", "15"]])
+  }))
+
+  test("each item's price can be changed right on its line, for this sale only", () => phone({ store }, async p => {
+    for (const n of ["Rib plate", "Lemonade", "Lemonade", "Chips"]) await p.tap(item(n))
+    const menu = await p.ev("JSON.stringify(db.items)")
+    const b = await p.box('[data-line-price="1"]')
+    assert.ok(b.w >= 58 && b.h >= 40, "big enough to tap: " + JSON.stringify(b))
+    await p.type('[data-line-price="0"]', "15.50"); await p.type('[data-line-price="1"]', "3")
+    assert.equal(await p.text("#o-rev"), "$23.50")
+    assert.deepEqual(await p.ev(`[...document.querySelectorAll(".line-amt")].map(e=>e.innerText)`), ["$15.50", "$6.00", "$2.00"])
+    await p.tap('[data-line-inc="1"]')
+    assert.equal(await p.ev(`document.querySelector('[data-line-price="1"]').value`), "3.00", "kept when the quantity changes")
+    await p.tap("#go")
+    assert.deepEqual((await last(p, 3)).sort(), [["Chips", 1, 2, "cash"], ["Lemonade", 3, 9, "cash"], ["Rib plate", 1, 15.5, "cash"]])
+    assert.equal(await p.ev("JSON.stringify(db.items)"), menu, "Quick pick prices don't change")
+
+    // The same boxes when editing that sale later
+    await p.ev("startEdit(saleKey(db.sales[0]))")
+    const i = await p.ev(`+document.querySelector("[data-line-price]").dataset.linePrice`), id = await p.ev(`f.items[${i}].id`)
+    await p.type(`[data-line-price="${i}"]`, "1"); await p.tap("#go")
+    assert.equal(await p.ev(`db.sales.find(s=>s.id===${JSON.stringify(id)}).price`), 1)
+  }))
+
+  test("an emptied price box isn't recorded as free", () => phone({ store }, async p => {
+    const n = await p.ev("db.sales.length")
+    await p.tap(item("Chips")); await p.type("[data-line-price]", "")
+    await p.ev(`(()=>{const e=document.querySelector("[data-line-price]");e.value="";e.dispatchEvent(new Event("input"))})()`)
+    await p.tap("#go")
+    assert.equal(await p.ev("db.sales.length"), n)
+    assert.ok(await p.box("#i-price"), "the item opens so the price can be typed in")
   }))
 
   test("typing an item in still works, and bulk sizes come off the supply", () => phone({ store }, async p => {

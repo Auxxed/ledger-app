@@ -1,4 +1,4 @@
-const CACHE = "ledger-v1.11.1";
+const CACHE = "ledger-v1.12.0";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./apple-touch-icon.png", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (event) => {
