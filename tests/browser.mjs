@@ -87,6 +87,11 @@ export async function phone({ store = {}, init = "" } = {}, run) {
     await Promise.all([cdp("Page.enable"), cdp("Runtime.enable"),
       cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true }),
       cdp("Emulation.setTouchEmulationEnabled", { enabled: true })])
+    // Smooth scrolling is instant here. On a busy computer it can start late, so a tap aimed at a
+    // still page lands on whatever has scrolled under it.
+    await cdp("Page.addScriptToEvaluateOnNewDocument", { source:
+      `{const now=o=>o&&typeof o==="object"?{...o,behavior:"instant"}:o,into=Element.prototype.scrollIntoView,to=window.scrollTo;
+        Element.prototype.scrollIntoView=function(o){return into.call(this,now(o))};window.scrollTo=(o,...a)=>to.call(window,now(o),...a)}` })
     // Seed storage once, before the app's own code first runs.
     await cdp("Page.addScriptToEvaluateOnNewDocument", { source:
       `if(location.protocol==="http:"&&!sessionStorage.seeded){sessionStorage.seeded=1;const s=${JSON.stringify(store)};for(const k in s)localStorage.setItem(k,s[k])}${init}` })
@@ -125,8 +130,11 @@ export async function phone({ store = {}, init = "" } = {}, run) {
           if (!b.reachable) throw new Error("Covered: " + sel)
         }
         p.taps++
+        // The click comes a moment after the finger lifts, and later still on a busy computer: wait for it.
+        await p.ev(`window.__clicked=0;window.addEventListener("click",()=>{window.__clicked=1},{capture:true,once:true})`)
         await cdp("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: b.x, y: b.y }] })
         await cdp("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
+        await p.until("window.__clicked===1", "the tap on " + sel)
         await sleep(30)
       },
       async type(sel, text) {
