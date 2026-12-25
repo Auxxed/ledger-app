@@ -8,7 +8,7 @@ const read = f => fs.readFileSync(new URL("./fixtures/" + f, import.meta.url), "
 const old = JSON.parse(read("book-1.9.2.json")), NUMBERS = read("numbers.js")
 // The same book without the half-typed sale
 const { ledger_draft_v1: draft, ...book } = old.store
-const store = { ...book, ledger_recap_enabled_v1: "0", ledger_seen_version_v1: "1.12.0" }
+const store = { ...book, ledger_recap_enabled_v1: "0", ledger_seen_version_v1: "1.12.1" }
 const item = name => `[data-preset="${JSON.parse(book["ledger.v2"]).items.find(i => i.name === name).id}"]`
 const last = (p, n = 1) => p.ev(`db.sales.slice(0,${n}).map(s=>[s.name,s.qty,s.rev,s.pay])`)
 
@@ -214,6 +214,18 @@ describe("rush hour", { concurrency: 4 }, () => {
     assert.equal(await p.ev(`saleLines(${JSON.stringify(key)}).length`), 2)
     await p.tap("#undoBtn")
     assert.equal(await p.ev("db.sales.length"), n)
+  }))
+
+  test("People: unpaid tabs first, then the most sales", () => phone({ store }, async p => {
+    // Big spent the most in one sale, Reg bought most often, Tab owes $1. Cart is one sale of three items.
+    await p.ev(`(()=>{let i=0;const add=(cust,price,pay,grp)=>db.sales.push(normSale({id:"o"+i,date:new Date(2026,0,1,9,i++).toISOString(),name:"X",qty:1,cost:0,price,pay,cust,grp}));
+      db.sales=[];add("Big",500,"cash");for(let k=0;k<3;k++)add("Reg",2,"cash");add("Tab",1,"debt");add("Tab2",90,"debt");add("Tab",1,"cash");
+      for(let k=0;k<3;k++)add("Cart",5,"cash","g1")})()`)
+    await p.tap("nav [data-t=owed]")
+    const names = () => p.ev(`[...document.querySelectorAll("#people-list [data-cust]")].map(e=>e.dataset.cust)`)
+    assert.deepEqual(await names(), ["tab", "tab2", "reg", "big", "cart"])
+    await p.ev(`db.sales.forEach(s=>{if(s.pay==="debt")settleSale(s,"cash")});render()`)
+    assert.deepEqual(await names(), ["reg", "tab", "big", "tab2", "cart"], "paying up drops them back into the regular order")
   }))
 
   test("Receipt puts everything someone owes in one photo, with nothing private on it", () => phone({ store,

@@ -1106,7 +1106,7 @@ var editingItemId=null;
 
 var LEDGER_EXPORT_KEY="ledger_lastexport_v1";
 
-var APP_VERSION="1.12.0";
+var APP_VERSION="1.12.1";
 var THEME_KEY="ledger_theme_v1";
 function getTheme(){try{return localStorage.getItem(THEME_KEY)==="light"?"light":"dark";}catch(e){return "dark";}}
 function setTheme(mode){
@@ -3321,7 +3321,7 @@ function vOwed(){
 
   return head+
     '<div class="row" style="margin:20px 4px 10px"><div><div class="sec" style="margin:0">Customers</div>'+
-    '<div class="tiny">'+cl.order.length+' '+(cl.order.length===1?"person":"people")+'</div></div>'+
+    '<div class="tiny">'+cl.order.length+' '+(cl.order.length===1?"person":"people")+' · '+(tot>0?"unpaid first, then ":"")+'most sales</div></div>'+
     hideProfitBtnHtml("people-hide-profit")+'</div>'+
     (cl.order.length>=5?'<div class="toolbar"><input type="text" id="people-search" placeholder="Search people" value="'+esc(peopleQ)+'"></div>':'')+
     '<div id="people-list"></div>';
@@ -3355,8 +3355,9 @@ function renderPeopleList(){
   var limitOf=function(k){return (db.people[k]&&db.people[k].limit)||0;};
   var order=cl.order.filter(function(k){return !q||k.indexOf(q)!==-1||noteOf(k).toLowerCase().indexOf(q)!==-1;});
   order.sort(function(a,b){
-    if(stats[a].owes!==stats[b].owes)return stats[b].owes-stats[a].owes;
-    return stats[b].spent-stats[a].spent;
+    // Anyone with an unpaid tab first, then whoever has the most sales (a tie goes to who spent more).
+    var x=stats[a],y=stats[b];
+    return (y.owes>0)-(x.owes>0)||y.n-x.n||y.spent-x.spent;
   });
   if(!order.length){box.innerHTML='<div class="muted">No one matches "'+esc(peopleQ)+'".</div>';return;}
 
@@ -6629,6 +6630,7 @@ function maybeWhatsNew(){
   openSheet(sheetHead("New in Ledger "+APP_VERSION)+
     '<p class="sheet-lead">Your sales, people and Balance are all still here. Here\'s what changed:</p>'+
     '<ul class="wn-list">'+
+    li("Your regulars come first (1.12.1)","<b>People</b> is now in order of who has the most sales. Anyone with an unpaid tab always stays at the top.")+
     li("Change a price right on the order (1.12)","Every item in a sale now has its own price box. Tap it and type what you're charging this time. It only changes this sale; your <b>Quick pick</b> price stays the same.")+
     li("One photo of everything someone owes (1.11)","Under <b>People</b>, tap a name and then <b>Receipt</b>. You get one picture with every unpaid sale, what they've already paid, and the total owed, ready to share or save. Your costs, profit and notes aren't on it.")+
     li("Made for a line of customers (1.10.0)","<b>Quick pick</b> shows your items as big buttons. Tap an item to add it, tap again for another one, and use <b>−</b> and <b>+</b> to change how many. Tap its name to change the price. "+
