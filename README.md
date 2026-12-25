@@ -4,7 +4,7 @@ A sales book for the hour you're actually selling. A booth, a pop-up, a food sta
 
 No account and no subscription. After one visit it opens with no connection. The book stays in the browser on that device.
 
-**Try it:** [auxxed.github.io/ledger-app](https://auxxed.github.io/ledger-app/) (Ledger 1.12.1)
+**Try it:** [auxxed.github.io/ledger-app](https://auxxed.github.io/ledger-app/) (Ledger 1.13.0)
 
 On a fresh open, tap **See it with sample data**. That fills the app with a made-up stand so you can click around. Your own numbers are not touched, and nothing you do in the demo is saved.
 
@@ -35,13 +35,14 @@ The Quick pick picture shows an order for a rib plate, a lemonade, and chips, pa
 - **Price per item.** Each item in the sale has its own price box. Change it for this customer and your Quick pick price stays as it was.
 - **Change.** Tap what they handed you, and the change to give back stays on screen in large numbers after you record the sale.
 - **Sales.** Every sale, grouped by day. Search, and filter by how it was paid, the date, or the category.
-- **People.** Customers by name, unpaid tabs first and then sorted by most sales, recent sales, or most profit, what they still owe, partial payments, and a short note. **Receipt** puts everything someone still owes into one photo you can send them.
-- **Totals.** Week, month, or year. Cash and E-Pay stay separate. Category totals, expenses, and what's left over after them.
+- **People.** Customers by name, unpaid tabs first and then sorted by frequent buyers, recently active, or most profitable, what they still owe, partial payments, and a short note. **Receipt** puts everything someone still owes into one photo you can send them.
+- **Totals.** Week, month, or year. Cash and E-Pay stay separate. Category totals, expenses, and what's left over after them. Tap a top item or customer to see more.
 - **Balance.** Physical cash split by category, profit on its own, and an E-Pay wallet. Move cash between stacks, Reup a stack back to $0, or take profit out.
 - **Close shift.** Count the whole drawer as one total, or each category's cash on its own, against what Ledger expects.
-- **Stock.** Tell it how many you have. The count comes down as you sell, and a dot shows when you're low.
+- **Stock.** Tell it how many you have. The count comes down as you sell, and a dot shows when you're low. The restock list writes out what to buy, ready to copy or send.
+- **Discounts.** Take off a dollar amount or a percentage. It's divided across the items in whole cents.
 - **Splits that add up.** A split sale is divided in whole cents, so the parts come back to the exact total.
-- **Hide profit.** A toggle on Sales and on People hides the profit figures there and on New sale.
+- **Hide profit.** A toggle on Sales, People, and Totals hides the profit figures there, on New sale, and in the shared summary.
 - **A PIN,** if you want the page locked when you set the phone down. A forgotten PIN cannot be recovered, so keep a backup.
 
 You can also rename categories, hide ones you don't use, and switch between a dark theme and a light one.
