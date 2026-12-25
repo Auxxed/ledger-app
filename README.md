@@ -4,7 +4,7 @@ A sales book for the hour you're actually selling. A booth, a pop-up, a food sta
 
 No account and no subscription. After one visit it opens with no connection. The book stays in the browser on that device.
 
-**Try it:** [auxxed.github.io/ledger-app](https://auxxed.github.io/ledger-app/) (Ledger 1.11.1)
+**Try it:** [auxxed.github.io/ledger-app](https://auxxed.github.io/ledger-app/) (Ledger 1.12.0)
 
 On a fresh open, tap **See it with sample data**. That fills the app with a made-up stand so you can click around. Your own numbers are not touched, and nothing you do in the demo is saved.
 
@@ -32,6 +32,7 @@ The Quick pick picture shows an order for a rib plate, a lemonade, and chips, pa
 ## What you can do
 
 - **Quick pick.** The items you sell sit at the top of New sale as buttons. Tap one to add it, tap again for another, and record the sale as cash, E-Pay, unpaid, or a split. Every new sale starts on Cash.
+- **Price per item.** Each item in the sale has its own price box. Change it for this customer and your Quick pick price stays as it was.
 - **Change.** Tap what they handed you, and the change to give back stays on screen in large numbers after you record the sale.
 - **Sales.** Every sale, grouped by day. Search, and filter by how it was paid, the date, or the category.
 - **People.** Customers by name, what they still owe, partial payments, and a short note. **Receipt** puts everything someone still owes into one photo you can send them.
