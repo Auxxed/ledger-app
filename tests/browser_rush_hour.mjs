@@ -8,7 +8,7 @@ const read = f => fs.readFileSync(new URL("./fixtures/" + f, import.meta.url), "
 const old = JSON.parse(read("book-1.9.2.json")), NUMBERS = read("numbers.js")
 // The same book without the half-typed sale
 const { ledger_draft_v1: draft, ...book } = old.store
-const store = { ...book, ledger_recap_enabled_v1: "0", ledger_seen_version_v1: "1.12.0" }
+const store = { ...book, ledger_recap_enabled_v1: "0", ledger_seen_version_v1: "1.13.0" }
 const item = name => `[data-preset="${JSON.parse(book["ledger.v2"]).items.find(i => i.name === name).id}"]`
 const last = (p, n = 1) => p.ev(`db.sales.slice(0,${n}).map(s=>[s.name,s.qty,s.rev,s.pay])`)
 
@@ -214,6 +214,89 @@ describe("rush hour", { concurrency: 4 }, () => {
     assert.equal(await p.ev(`saleLines(${JSON.stringify(key)}).length`), 2)
     await p.tap("#undoBtn")
     assert.equal(await p.ev("db.sales.length"), n)
+  }))
+
+  test("People: unpaid tabs first, then by the picked order", () => phone({ store }, async p => {
+    // Big spent the most in one sale, Reg bought most often, Tab owes $1. Cart is one sale of three items.
+    await p.ev(`(()=>{let i=0;const add=(cust,price,pay,grp)=>db.sales.push(normSale({id:"o"+i,date:new Date(2026,0,1,9,i++).toISOString(),name:"X",qty:1,cost:0,price,pay,cust,grp}));
+      db.sales=[];add("Big",500,"cash");for(let k=0;k<3;k++)add("Reg",2,"cash");add("Tab",1,"debt");add("Tab2",90,"debt");add("Tab",1,"cash");
+      for(let k=0;k<3;k++)add("Cart",5,"cash","g1")})()`)
+    await p.tap("nav [data-t=owed]")
+    const names = () => p.ev(`[...document.querySelectorAll("#people-list [data-cust]")].map(e=>e.dataset.cust)`)
+    assert.deepEqual(await names(), ["tab", "tab2", "reg", "big", "cart"])
+    await p.ev(`db.sales.forEach(s=>{if(s.pay==="debt")settleSale(s,"cash")});render()`)
+    assert.deepEqual(await names(), ["reg", "tab", "big", "tab2", "cart"], "paying up drops them back into the regular order")
+    // The other orders keep unpaid tabs on top too, and the choice is remembered
+    await p.ev(`db.sales.push(normSale({id:"d",date:new Date(2025,0,1).toISOString(),name:"X",qty:1,cost:0,price:1,pay:"debt",cust:"Late"}));render()`)
+    await p.tap("[data-psort=last]")
+    assert.deepEqual(await names(), ["late", "cart", "tab", "tab2", "reg", "big"])
+    await p.tap("[data-psort=profit]")
+    assert.deepEqual(await names(), ["late", "big", "tab2", "cart", "reg", "tab"])
+    assert.equal(await p.ev(`localStorage.getItem("ledger_people_sort_v1")`), "profit")
+    await p.tap("#people-hide-profit")
+    assert.equal(await p.box("[data-psort=profit]"), null, "the order can't give away hidden profit")
+    assert.deepEqual(await names(), ["late", "reg", "tab", "big", "tab2", "cart"])
+  }))
+
+  test("a percent discount follows the items, and is saved to the exact cent", () => phone({ store }, async p => {
+    await p.tap(item("Rib plate")); await p.tap("#md-toggle"); await p.tap('[data-disc-unit="%"]')
+    assert.equal(await p.ev("document.activeElement.id"), "i-disc")
+    await p.type("#i-disc", "15")
+    assert.equal(await p.text("#o-rev"), "$15.30")
+    await p.tap(item("Lemonade"))
+    assert.equal(await p.text("#o-rev"), "$18.70", "15% of the bigger order")
+    await p.tap("#go")
+    assert.equal(await p.ev("cents(db.sales[0].rev+db.sales[1].rev)"), 18.7)
+    assert.equal(await p.ev("cents(db.sales[0].off+db.sales[1].off)"), 3.3)
+    await p.tap("#undoBtn")
+    assert.equal(await p.text("#o-rev"), "$18.70", "Undo keeps it a percentage")
+    const n = await p.ev("db.sales.length")
+    await p.ev(`f.disc="101";render()`); await p.tap("#go")
+    assert.equal(await p.ev("db.sales.length"), n, "more than 100% isn't recorded")
+    await p.ev(`f.disc="15";render()`); await p.tap("#go")
+    assert.equal(await p.ev("f.discPct"), false, "the next sale starts on dollars")
+    await p.ev("startEdit(saleKey(db.sales[0]))")
+    assert.deepEqual(await p.ev("[f.disc,f.discPct]"), ["3.3", false])
+  }))
+
+  test("Totals: amounts never touch, and Hide profit covers it and the summary", () => phone({ store }, async p => {
+    await p.ev(`db.sales.forEach(s=>{if(s.pay!=="debt")return;s.rev=s.rev});for(let i=0;i<4;i++)for(const pay of ["cash","epay"])db.sales.push(normSale({id:"big"+i+pay,date:new Date().toISOString(),name:"Huge "+i,qty:1,cost:1,price:123456.78,pay,cat:i,cust:"Cust "+i}));tab="totals";render()`)
+    const clash = await p.ev(`(()=>{const bad=[];document.querySelectorAll(".cat-li").forEach(r=>{const b=[...r.children].map(e=>{const g=document.createRange();g.selectNodeContents(e);return g.getBoundingClientRect()});
+      b.forEach((x,i)=>{if(x.right>innerWidth)bad.push("off");b.forEach((y,j)=>{if(j>i&&x.width&&y.width&&x.right>y.left+0.5&&y.right>x.left+0.5&&x.bottom>y.top+0.5&&y.bottom>x.top+0.5)bad.push([i,j])})})});return [document.querySelectorAll(".cat-li").length>4,bad]})()`)
+    assert.deepEqual(clash, [true, []])
+    assert.match(await p.text("#v"), /profit/i)
+    await p.tap("#tot-hide-profit")
+    const words = (await p.text("#v")).replace(/profit hidden/i, "")
+    assert.doesNotMatch(words, /profit|margin|left over/i)
+    assert.doesNotMatch(await p.ev("buildPeriodSummaryText()"), /profit|margin|left over/i)
+    assert.match(await p.ev("buildPeriodSummaryText()"), /Money in/)
+  }))
+
+  test("Totals: a top item opens its sales, a top customer opens their page", () => phone({ store }, async p => {
+    await p.ev(`for(let i=0;i<8;i++)db.sales.push(normSale({id:"q"+i,date:new Date().toISOString(),name:"Thing "+i,qty:1,cost:1,price:900+i,pay:"cash",cat:0,cust:"Person "+i}));tab="totals";render()`)
+    const n = () => p.ev(`document.querySelectorAll("[data-top=item]").length`)
+    assert.equal(await n(), 5)
+    await p.tap("[data-topall=item]"); assert.ok(await n() >= 8)
+    await p.tap('[data-top=item][data-key="Thing 7"]')
+    assert.deepEqual(await p.ev(`[tab,document.querySelector("#sales-search").value,document.querySelectorAll("[data-srow]").length]`), ["sales", "Thing 7", 1])
+    await p.tap("nav [data-t=totals]"); await p.tap('[data-top=cust][data-key="person 7"]')
+    assert.deepEqual(await p.ev(`[tab,openCust]`), ["owed", "person 7"])
+    assert.ok((await p.box('[data-cust="person 7"]')).reachable)
+  }))
+
+  test("the restock list has everything out or low, and nothing else", () => phone({ store }, async p => {
+    await p.ev(`db.sales=[];db.bulk=[];const set=(n,q)=>{const i=itemByName(n);setStock(i,q);i.low=3};db.items.forEach(i=>{delete i.st});
+      set("Rib plate",2);set("Chips",0);set("Lemonade",50);
+      db.sales.push(normSale({id:"r1",date:new Date(Date.now()-864e5).toISOString(),at:new Date(Date.now()-864e5).toISOString(),name:"Rib plate",qty:4,cost:8,price:18,pay:"cash"}));tab="balance";render()`)
+    await p.tap("#restock-list")
+    const list = (await p.ev(`document.querySelector("#msg-box").value`)).split("\n").slice(2)
+    assert.deepEqual(list, ["- Chips: out", "- Rib plate: 2 left (sold 4 in the last 7 days)"])
+  }))
+
+  test("prices fit their boxes when one of several items is open", () => phone({ store }, async p => {
+    await p.tap(item("Rib plate")); await p.tap(item("Chips"))
+    await p.tap('[data-line="0"]'); await p.type("#i-price", "1115.50")
+    assert.ok(await p.ev(`(()=>{const e=document.querySelector("#i-price");return e.scrollWidth<=e.clientWidth&&e.clientWidth>110})()`))
   }))
 
   test("Receipt puts everything someone owes in one photo, with nothing private on it", () => phone({ store,
