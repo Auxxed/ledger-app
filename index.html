@@ -83,7 +83,7 @@ main{padding:14px 16px 16px;max-width:620px;margin:0 auto}
 
 /* ---- building blocks ---- */
 .card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:12px}
-.lab{font-size:10.5px;font-weight:700;color:var(--text-secondary);letter-spacing:.6px;margin-bottom:7px;text-transform:uppercase}
+.lab{font-size:13px;font-weight:650;color:var(--text-secondary);margin-bottom:7px}
 .lab .req{color:var(--negative);text-transform:none;letter-spacing:0;font-weight:700}
 .lab-out{margin:0 4px 8px}
 .f{margin-bottom:16px}
@@ -198,16 +198,16 @@ nav button.on svg{background:var(--accent-bg)}
 .add-line:active{background:var(--surface-alt)}
 .lines+.add-line{margin-top:10px}
 /* Quick pick: every item on screen as a button, no sideways scrolling */
-.qp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:7px;margin-bottom:12px}
+.qp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:10px}
 @media (min-width:520px){.qp-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-width:374px){.qp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .line-open .line-sub{overflow:hidden}
-.qp-grid button{position:relative;min-height:56px;padding:6px 5px 6px 12px;border-radius:12px;border:1px solid var(--border-strong);background:var(--field);
+.qp-grid button{position:relative;min-height:56px;padding:3px 4px 3px 12px;border-radius:12px;border:1px solid var(--border-strong);background:var(--field);
   color:var(--text);text-align:left;display:flex;flex-direction:column;justify-content:center;gap:2px}
 .qp-bar{position:absolute;left:5px;top:10px;bottom:10px;width:3px;border-radius:2px}
 .qp-grid button.on{background:var(--accent-bg);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
-.qp-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:13.5px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
-.qp-sub{font-size:12px;font-weight:600;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qp-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:14px;font-weight:700;line-height:1.15;overflow-wrap:anywhere}
+.qp-sub{font-size:12px;font-weight:600;color:var(--text-secondary);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .qp-n{position:absolute;top:-6px;right:-5px;min-width:21px;height:21px;padding:0 5px;border-radius:11px;background:var(--accent);color:#fff;
   font-size:12.5px;font-weight:800;line-height:21px;text-align:center;font-variant-numeric:tabular-nums}
 .qp-more{display:block;width:100%;min-height:40px;margin:-4px 0 10px;border:none;background:none;color:var(--accent-hover);font-size:13px;font-weight:700}
@@ -240,8 +240,18 @@ input.masked:not(:focus){-webkit-text-security:disc}
 #disc-hint:empty{display:none}
 #cat-hint:empty{display:none}
 /* one card: items, a line, then how they paid */
-#items-card{margin-bottom:14px}
-.sale-split{height:1px;background:var(--border);margin:0 -16px 14px}
+#items-card{margin-bottom:10px}
+.sale-split{height:1px;background:var(--border);margin:4px 0 8px}
+.sale-sec-head h2,.sale-card .md-lab{margin:0;font-size:17px;font-weight:700;letter-spacing:-.3px;color:var(--text)}
+.sale-sec-head{min-height:28px}
+.sale-sec-head button.add-inline{min-height:36px;margin:-4px 0}
+.sale-sec-head [hidden],#cust-fields[hidden]{display:none}
+#cust-lab{display:block}
+.sale-card .more-details{margin:0;padding:0}
+.sale-card .more-details:last-child{margin-bottom:-12px}
+.sale-card .md-sum{color:var(--text-secondary)}
+#cost-hint:not(:empty){margin:0 0 12px;font-size:13px;line-height:1.45;color:var(--warning)}
+#o-prof.amber{color:var(--warning)}
 .lab-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .add-inline{display:flex;align-items:center;gap:5px;background:none;border:none;color:var(--accent-hover);
   font-size:12.5px;font-weight:700;letter-spacing:0;text-transform:none;padding:8px 0;margin:-8px 0}
@@ -318,7 +328,7 @@ input.masked:not(:focus){-webkit-text-security:disc}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .muted{color:var(--text-secondary);font-size:14px;padding:20px 3px}
 .tiny{font-size:12px;color:var(--text-secondary);margin-top:2px}
-.sec{font-size:11.5px;font-weight:800;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.6px;margin:22px 4px 10px}
+.sec{font-size:17px;font-weight:700;letter-spacing:-.3px;margin:24px 2px 10px;display:flex;align-items:center;gap:8px}
 .sec:first-child{margin-top:4px}
 .big{font-size:32px;font-weight:800;letter-spacing:-1px;line-height:1.15}
 .green{color:var(--positive)}.red{color:var(--negative)}
@@ -781,8 +791,11 @@ nav button .stock-dot.red{background:var(--negative)}
 .tend-out{font-size:17px;font-weight:800;line-height:18px;text-transform:none;letter-spacing:-.2px}
 .tend-row{margin-top:8px}
 .tend-out:empty{display:none}
-.period-pill{display:inline-flex;align-items:center;gap:6px;margin-bottom:8px;padding:6px 10px;border-radius:9px;background:var(--accent-bg);border:1px solid var(--accent-border);color:var(--accent-hover);font-size:12px;font-weight:700}
-.period-pill button{background:none;border:none;color:inherit;font-size:14px;font-weight:800;padding:0 2px;line-height:1}
+.active-filters{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:10px}
+.active-filters[hidden]{display:none}
+.active-filters button{display:flex;align-items:center;gap:8px;max-width:100%;min-height:36px;padding:6px 10px;background:var(--accent-bg);border:none;border-radius:9px;color:var(--accent-hover);font-size:13px;font-weight:650;overflow-wrap:anywhere;text-align:left}
+.active-filters button span{font-size:18px;line-height:1}
+#sales-clear-all{margin-left:auto;background:none;padding-right:2px}
 .pp-split-box{margin-top:8px;padding-top:8px;border-top:1px solid var(--border)}
 .limit-badge{display:inline-block;margin-left:6px;padding:2px 6px;border-radius:6px;background:var(--negative-bg);border:1px solid var(--negative-border);color:var(--negative);font-size:10.5px;font-weight:700;vertical-align:1px}
 .rename-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
@@ -926,7 +939,7 @@ html[data-theme="light"] .tot-seg button.on{background:#fff;box-shadow:0 2px 6px
 .qp-cats{position:relative;display:flex;gap:6px;overflow-x:auto;padding:0 17px 2px;margin:0 -17px 8px;scrollbar-width:none}
 .line.act .qp-cats{margin-left:-12px;margin-right:-12px;padding-left:12px;padding-right:12px}
 .qp-cats::-webkit-scrollbar{display:none}
-.qp-cats button{flex-shrink:0;display:inline-flex;align-items:center;gap:5px;padding:5px 12px;min-height:38px;border-radius:999px;border:1px solid var(--border);background:var(--field);color:var(--text-secondary);font-size:12.5px;font-weight:700;white-space:nowrap}
+.qp-cats button{flex-shrink:0;display:inline-flex;align-items:center;gap:4px;padding:5px 7px;min-height:38px;border-radius:10px;border:1px solid var(--border);background:var(--field);color:var(--text-secondary);font-size:12.5px;font-weight:700;white-space:nowrap}
 .qp-cats button.on{color:var(--accent-hover);background:var(--accent-bg);border-color:var(--accent)}
 .chips.qp button .cat-dot{margin-right:6px;vertical-align:0}
 .qty-step{display:flex;align-items:stretch;border:1px solid var(--border-strong);border-radius:11px;background:var(--field);overflow:hidden}
@@ -950,10 +963,8 @@ html[data-theme="light"] .tot-seg button.on{background:#fff;box-shadow:0 2px 6px
 .receipt-acts{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom));background:var(--surface-alt);padding:12px 0 calc(18px + env(safe-area-inset-bottom));margin:0 0 calc(-18px - env(safe-area-inset-bottom))}
 /* ---- 1.13.2: tidier sections, unified filter panel, compact drawer rows, grouped settings ---- */
 .intro{font-size:13px;line-height:1.45;color:var(--text-secondary);margin:0 2px 14px}
-.sec{font-size:11px;font-weight:800;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.75px;margin:24px 4px 10px;display:flex;align-items:center;gap:8px}
-.sec::after{content:"";flex:1;height:1px;background:var(--border)}
-.sec.sec-row::after,.day-head .sec::after,.row .sec::after{display:none}
-.sec-pill{font-size:10.5px;font-weight:700;letter-spacing:0;text-transform:none;padding:2px 8px;border-radius:999px;background:var(--surface-alt);border:1px solid var(--border);color:var(--text-secondary)}
+.day-head .sec{font-size:14px;letter-spacing:0}
+.sec-pill{font-size:12px;font-weight:650;letter-spacing:0;padding:3px 8px;border-radius:8px;background:var(--surface-alt);color:var(--text-secondary)}
 .sec-pill.red{background:var(--negative-bg);border-color:var(--negative-border);color:var(--negative)}
 .filter-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:12px;margin-bottom:12px;box-shadow:var(--card-shadow)}
 .filter-card .toolbar{margin-bottom:9px}
@@ -965,14 +976,16 @@ html[data-theme="light"] .tot-seg button.on{background:#fff;box-shadow:0 2px 6px
 .filter-toggle.on{color:var(--accent-hover);border-color:var(--accent-border);background:var(--accent-bg)}
 .filter-drawer{margin-top:10px;padding-top:10px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px}
 .filter-group{display:flex;flex-direction:column;gap:5px}
-.filter-group .lab{margin:0;font-size:10px;color:var(--text-tertiary)}
-.filter-group .seg{margin:0}
-.filter-group .seg button{background:var(--field)}
+.filter-group .lab{margin:0}
+.filter-group .seg{margin:0;flex-wrap:wrap}
+.filter-group .seg button{font-size:12.5px;min-height:36px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.filter-card #sales-seg button{flex:1;padding:8px 3px;justify-content:center;min-height:38px}
+.filter-card .seg button.on{background:var(--accent-bg);color:var(--accent-hover)}
 .people-controls{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:10px;margin-bottom:12px;box-shadow:var(--card-shadow);display:flex;flex-direction:column;gap:8px}
 .people-controls .toolbar{margin:0}
 .people-controls .toolbar input{background:var(--field)}
 .people-controls .tot-seg{margin:0}
-.people-group-head{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.7px;color:var(--text-secondary);margin:14px 4px 8px}
+.people-group-head{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:700;color:var(--text-secondary);margin:18px 2px 8px}
 .people-group-head:first-child{margin-top:4px}
 .people-group-head.owes{color:var(--negative)}
 .cust-drawer{margin:-2px 0 12px 10px;padding:8px 0 2px 12px;border-left:2px solid var(--accent-border)}
@@ -982,10 +995,20 @@ html[data-theme="light"] .tot-seg button.on{background:#fff;box-shadow:0 2px 6px
 .bal-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 .bal-amt{font-size:16px;margin-top:0;flex-shrink:0}
 .bal-bar{margin-top:7px}
-.bal-actions{display:flex;flex-direction:column;gap:8px;margin-bottom:6px}
+.bal-actions{display:flex;flex-direction:column;gap:8px;margin-bottom:18px}
 .bal-actions .bal-sec-acts{margin:0}
+.balance-switch button{font-size:14px;min-height:42px}
+.balance-switch .low-count{color:var(--warning);font-weight:750;margin-left:4px}
+.balance-switch button:disabled{opacity:.5;cursor:default}
+.bal-name,.stock-card .top-name{min-width:0;overflow-wrap:anywhere}
+.bal-amt,.stock-n,.entry-capital,.hero-num,.reup-facts b,.last-backup,.top-val{font-variant-numeric:tabular-nums}
+.reup-after{padding:12px;background:var(--field);border-radius:12px;margin:12px 0}
+.reup-after .sd-facts{margin:8px 0 0;padding:0;border:none;background:none}
+.modal-card label.reup-move{margin-top:12px}
+.reup-after .sd-facts span{overflow-wrap:anywhere;min-width:0}
+.reup-after .sd-facts b{text-align:right}
 .hero-stats{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.hero-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:8px;background:var(--field);border:1px solid var(--border);font-size:12px;font-weight:600;color:var(--text-secondary);font-variant-numeric:tabular-nums}
+.hero-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px 3px 0;font-size:13px;font-weight:500;color:var(--text-secondary);font-variant-numeric:tabular-nums}
 .hero-chip b{color:var(--text);font-weight:700}
 .hero-chip.green b{color:var(--positive)}
 .hero-chip.red b{color:var(--negative)}
@@ -999,6 +1022,15 @@ html[data-theme="light"] .tot-seg button.on{background:#fff;box-shadow:0 2px 6px
 .set-item-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .set-item-row .set-desc{margin-bottom:0}
 .sale-sec-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px}
+.last-backup,.set-desc,.bal-note{font-size:13px;line-height:1.5}
+.last-backup .dot{flex-shrink:0}
+.last-backup small{display:block;font-size:13px;font-weight:500;color:var(--text-secondary)}
+@media(max-width:360px){
+  .filter-card #sales-seg button{font-size:12px;gap:3px}
+  .filter-acts{flex-wrap:wrap}
+  #go{font-size:14px;padding:14px 10px;min-width:0}
+  .day-head{flex-wrap:wrap}
+}
 @media print{
   body *{visibility:hidden!important}
   #sheetBackdrop,#sheetBackdrop *{visibility:visible!important}
@@ -1161,7 +1193,7 @@ var editingItemId=null;
 
 var LEDGER_EXPORT_KEY="ledger_lastexport_v1";
 
-var APP_VERSION="1.13.2";
+var APP_VERSION="1.14.0";
 var THEME_KEY="ledger_theme_v1";
 function getTheme(){try{return localStorage.getItem(THEME_KEY)==="light"?"light":"dark";}catch(e){return "dark";}}
 function setTheme(mode){
@@ -1426,7 +1458,10 @@ function saveFile(name,text,mime,done,isBackup){
     if((standalone||localPhone)&&navigator.canShare&&typeof File==="function"){
       var file=new File([blob],name,{type:mime});
       if(navigator.canShare({files:[file]})){
-        navigator.share({files:[file],title:name}).then(function(){done&&done();},function(err){
+        navigator.share({files:[file],title:name}).then(function(){
+          if(isBackup)confirmDownload(name,done,isBackup,"Backup shared");
+          else if(done)done();
+        },function(err){
           if(err&&err.name!=="AbortError")plainDownload();
         });
         return;
@@ -1441,11 +1476,16 @@ function saveFile(name,text,mime,done,isBackup){
       a.href=url;a.download=name;
       document.body.appendChild(a);a.click();document.body.removeChild(a);
       setTimeout(function(){URL.revokeObjectURL(url);},60000);
-    }catch(e){}
-    // Desktop http/https downloads work reliably; only prompt on file://, standalone, or touch browsers
-    // where in-app viewers can silently drop downloads.
+    }catch(e){
+      if(a)a.remove();
+      if(url)URL.revokeObjectURL(url);
+      if(isBackup)confirmDownload(name,done,isBackup,"Download failed",true);
+      else toast("Download failed");
+      return;
+    }
+    // Starting a download doesn't tell us whether the browser actually saved the file.
     var coarse=!!(window.matchMedia&&window.matchMedia("(pointer: coarse)").matches);
-    if(!standalone&&!coarse&&location.protocol!=="file:"){
+    if(!isBackup&&!standalone&&!coarse&&location.protocol!=="file:"){
       if(done)done();
       return;
     }
@@ -1453,16 +1493,16 @@ function saveFile(name,text,mime,done,isBackup){
   }
 }
 // After a download: only counts once you've seen the file.
-function confirmDownload(name,done,isBackup){
-  openSheet(sheetHead("Did it save?")+
-    '<p class="sheet-lead">Check for <b>'+esc(name)+'</b> in your downloads or Files. '+
-    'Some apps that open HTML files block downloads without saying so.'+
-    (isBackup?' If it isn\'t there, copy the backup as text instead.':'')+'</p>'+
+function confirmDownload(name,done,isBackup,title,failed){
+  openSheet(sheetHead(title||(isBackup?"Download started":"Did it save?"))+
+    '<p class="sheet-lead">'+(failed?'Ledger couldn’t start the download. Copy the backup as text and paste it somewhere safe.':
+    'Check for <b style="overflow-wrap:anywhere">'+esc(name)+'</b> in Downloads, Files or the app you chose.'+
+    (isBackup?' Only confirm once you can see the saved file.':''))+'</p>'+
     '<div class="modal-actions">'+
       (isBackup?'<button class="cancel" id="dl-copy">Copy instead</button>':'<button class="cancel" data-sheet-close>It\'s not there</button>')+
-      '<button class="save" id="dl-ok">It saved</button></div>',
+      (failed?'':'<button class="save" id="dl-ok">'+(isBackup?'Confirm saved':'It saved')+'</button>')+'</div>',
     function(){
-      $("dl-ok").onclick=function(){closeSheet();if(done)done();};
+      if(!failed)$("dl-ok").onclick=function(){closeSheet();if(done)done();};
       // isBackup can be a function: how to copy this particular backup instead (a protected one).
       var c=$("dl-copy");if(c)c.onclick=function(){closeSheet();if(typeof isBackup==="function")isBackup();else copyBackup();};
     });
@@ -1586,7 +1626,7 @@ function isFormBlank(){return f.items.length===1&&isBlankItem(f.items[0]);}
 function resetForm(keepCat,keepDraft){
   var cat=keepCat&&f.items&&f.items.length?f.items[f.items.length-1].cat:firstVisibleCat();
   f.date="";f.cust="";f.note="";f.disc="";f.discPct=false;f.more=null;f.split={cash:"",epay:""};f.tend="";
-  f.pay="cash";
+  f.pay="cash";f.customerOpen=false;
   f.items=[blankItem(cat)];f.act=startAct();formSid++;
   if(!keepDraft)clearDraft();
 }
@@ -1605,6 +1645,12 @@ function exitEditMode(){
   loadDraft();
 }
 function blankItem(cat){var c=parseCat(cat);return {id:null,name:"",qty:"1",cost:"",price:"",cat:c>=0?c:firstVisibleCat()};}
+// Keep the numeric cost for accounting, but remember a blank entry on later edits and Quick picks.
+function costInput(item){return item.costMissing===true&&item.cost===0?"":String(item.cost);}
+function markBlankCost(item,raw){
+  if(String(raw).trim()==="")item.costMissing=true;
+  else delete item.costMissing;
+}
 function cur(){return f.items[f.act]||f.items[0];}
 function itemNums(x){
   var q=parseFloat(x.qty)||0,p=parseFloat(x.price)||0,c=parseFloat(x.cost)||0;
@@ -1626,9 +1672,19 @@ function formSale(){
   var offs=disc>0?splitCents(disc,revs):revs.map(function(){return 0;});
   list.forEach(function(o,k){o.off=offs[k];o.rev=cents(o.n.rev-o.off);o.prof=cents(o.n.prof-o.off);});
   return {list:list,sub:sub,disc:disc,rev:cents(sub-disc),
+    missingCost:list.filter(function(o){return o.n.rev>0&&String(o.x.cost).trim()==="";}).length,
     prof:cents(list.reduce(function(a,o){return a+o.prof;},0))};
 }
-function formTotals(){var s=formSale();return {rev:s.rev,prof:s.prof,sub:s.sub,disc:s.disc};}
+function formTotals(){var s=formSale();return {rev:s.rev,prof:s.prof,sub:s.sub,disc:s.disc,missingCost:s.missingCost};}
+function costHint(t){
+  if(!t.missingCost||salesHideProfit)return "";
+  return (t.missingCost===1?"1 item has":t.missingCost+" items have")+" no cost entered. Blank costs count as $0.";
+}
+function saleProfitText(t){
+  if(salesHideProfit)return "";
+  return t.missingCost?"Cost missing":money(t.prof)+" profit";
+}
+function saleProfitClass(t){return t.missingCost?"amber":t.prof>=0?"green":"red";}
 // Makes a Balance entry from storage, a backup or a CSV safe to sort, show and count.
 function normBal(e,i){
   if(!e||typeof e!=="object")return null;
@@ -2069,7 +2125,7 @@ function vNew(){
   var mdSum=mdOpen?"":moreSummary();
   var more='<div class="more-details'+(mdOpen?" open":"")+'">'+
     '<button class="md-toggle" id="md-toggle" aria-expanded="'+(mdOpen?"true":"false")+'">'+
-      '<span class="md-lab">More details</span>'+
+      '<span class="md-lab">Details</span>'+
       '<span class="md-sum'+(mdSum?" set":"")+'">'+(mdOpen?"":esc(mdSum||"Discount, date, note"))+'</span>'+
       '<span class="md-chev">'+ICON.right+'</span></button>'+
     (mdOpen?'<div class="md-body">'+
@@ -2086,17 +2142,19 @@ function vNew(){
   // Items first, then how they paid (set on almost every sale, so it sits right under the items).
   return banner+welcome+
   '<div class="card sale-card">'+
-  '<div id="items-card">'+picks+
-  (multi||closed?(lines?'<div class="lab lab-row"><span>'+(multi?'Items in this sale · '+n:'In this sale')+'</span>'+
-        (closed?'<button class="add-inline" id="add-line">'+ICON.plus+'<span>Type one in</span></button>':'')+'</div><div class="lines">'+lines+'</div>':'')+
+  '<div id="items-card"><div class="sale-sec-head"><h2>'+(picks?'Quick pick':'Items')+'</h2>'+
+    (closed?'<button class="add-inline" id="add-line">'+ICON.plus+'<span>Type an item</span></button>':'')+'</div>'+picks+
+  (multi||closed?(lines?(multi?'<div class="lab">Items in this sale · '+n+'</div>':'')+'<div class="lines">'+lines+'</div>':'')+
     (closed?'<div class="price-mem" id="price-mem">'+priceMemHtml()+'</div>':'')+
-    (closed&&lines?'':'<button class="add-line" id="add-line">'+ICON.plus+'<span>'+(lines?'Add another item':'Type an item in')+'</span></button>'):lines)+
-  '</div>'+
+    (closed?'':'<button class="add-line" id="add-line">'+ICON.plus+'<span>Add another item</span></button>'):lines)+
+  '<div id="cost-hint" role="status">'+costHint(tot)+'</div></div>'+
   '<div class="sale-split"></div>'+
-  '<div class="f"><div class="lab">Paid with</div><div class="pay">'+pays+'</div>'+splitBox+tendBox+
+  '<div class="f"><div class="sale-sec-head"><h2>Payment</h2>'+
+    '<button type="button" class="add-inline" id="add-customer" aria-controls="cust-fields"'+(showCustomer(tot)?' hidden':'')+'>'+ICON.plus+'<span>Customer</span></button></div>'+
+    '<div class="pay">'+pays+'</div>'+splitBox+tendBox+
     (multi?'<div class="hint-line" id="pay-route">'+payRouteHtml()+'</div>':'')+'</div>'+
   // People you've sold to before show as chips under the box (tap one instead of typing).
-  '<div class="f"><div class="lab" id="cust-lab">'+custLabHtml()+'</div>'+
+  '<div class="f" id="cust-fields"'+(showCustomer(tot)?'':' hidden')+'><label class="lab" for="i-cust" id="cust-lab">'+custLabHtml(tot)+'</label>'+
     '<input id="i-cust" autocomplete="off" value="'+esc(f.cust)+'" placeholder="Name">'+
     '<div class="chips qp cust-chips" id="cust-chips">'+custChipsHtml(f.cust)+'</div>'+
     '<div class="field-hint" id="cust-hint">'+custHint(f.cust)+'</div></div>'+
@@ -2107,9 +2165,9 @@ function vNew(){
   '<div class="recbar-space"></div>'+
   '<div class="recbar"><div class="recbar-in">'+
     '<div class="rb-left"><div id="o-rev">'+money(tot.rev)+'</div>'+
-    '<div id="o-sub"><span class="'+(tot.prof>=0?"green":"red")+'" id="o-prof">'+(salesHideProfit?"":money(tot.prof)+' profit')+'</span>'+
+    '<div id="o-sub"><span class="'+saleProfitClass(tot)+'" id="o-prof">'+saleProfitText(tot)+'</span>'+
       (multi?'<span class="o-items">'+(salesHideProfit?"":" · ")+n+' items</span>':'')+
-      '<span id="o-warn" class="red" style="font-weight:700">'+(tot.rev>0&&tot.prof<0?' · below cost':'')+'</span></div></div>'+
+      '<span id="o-warn" class="red" style="font-weight:700">'+(!salesHideProfit&&!tot.missingCost&&tot.rev>0&&tot.prof<0?' · below cost':'')+'</span></div></div>'+
     // Says how the sale is being paid, right where you tap, even when Paid with is scrolled away.
     '<button class="btn" id="go">'+(editing?"Save changes"
       :'<span class="go-dot" style="background:'+(f.pay==="split"?"#fff":pay(f.pay).c)+'"></span>Record '+PAY_WORD[f.pay]+' sale')+'</button>'+
@@ -2148,9 +2206,17 @@ function splitHintHtml(t){
   if(sp.rest>0)return '<b class="red">'+money(sp.rest)+'</b> left unpaid. It waits under People until they pay.';
   return 'Paid in full: <b>'+money(sp.c)+'</b> cash + <b>'+money(sp.e)+'</b> <span class=nw>E-Pay</span>.';
 }
-function custLabHtml(){
-  var need=f.pay==="debt"||(f.pay==="split"&&formSplit(formTotals().rev).rest>0);
-  return need?'Customer <span class="req">· needed for unpaid</span>':'Customer (optional)';
+function customerRequired(t){return f.pay==="debt"||(f.pay==="split"&&formSplit(t.rev).rest>0);}
+function showCustomer(t){return customerRequired(t)||!!f.cust||!!f.customerOpen;}
+function custLabHtml(t){
+  return customerRequired(t)?'Customer <span class="req">· needed for unpaid</span>':'Customer (optional)';
+}
+function updateCustomer(t){
+  var fields=$("cust-fields");
+  if(!fields)return;
+  fields.hidden=!showCustomer(t);
+  $("add-customer").hidden=!fields.hidden;
+  $("cust-lab").innerHTML=custLabHtml(t);
 }
 // Chips under the Customer box: the people you sold to most recently, narrowed down as you type.
 function custChipsHtml(typed){
@@ -2273,11 +2339,11 @@ function quickPickHtml(){
   var shown=qpCatFilter==="all"?ordered:ordered.filter(function(it){return it.cat===parseInt(qpCatFilter,10);});
   var total=shown.length;
   if(qpCatFilter==="all"&&!qpAll&&total>QP_SHOW)shown=shown.slice(0,QP_SHOW);
-  return (filterBar||'<div class="lab">Quick pick</div>')+'<div class="qp-grid">'+shown.map(function(it){
+  return filterBar+'<div class="qp-grid">'+shown.map(function(it){
     var left=stockLeft(it,sm),cnt=inSale[itemKey(it.name)]||0;
     var bar=isValidCat(it.cat)?'<span class="qp-bar" style="background:'+catColor(it.cat)+'"></span>':'';
     return '<button type="button" data-preset="'+esc(it.id)+'" class="'+(cnt>0?"on":"")+'">'+bar+'<span class="qp-name">'+esc(it.name)+'</span>'+
-      '<span class="qp-sub">'+money(it.price)+
+      '<span class="qp-sub">'+money(it.price).replace(/\.00$/,"")+
       (left===null?'':' · <span class="'+stockClass(left,it)+'">'+(left<=0?"out":fmtQty(left)+" left")+'</span>')+'</span>'+
       (cnt>0?'<span class="qp-n">'+fmtQty(cnt)+'</span>':'')+'</button>';}).join("")+"</div>"+
     (qpCatFilter==="all"&&total>QP_SHOW?'<button type="button" class="qp-more" id="qp-more">'+(qpAll?"Show best sellers only":"Show all "+total+" items")+'</button>':"");
@@ -2296,7 +2362,7 @@ function addPick(fill){
   var same=f.items.filter(function(y){
     return y!==slot&&!y.id&&itemKey(y.name)===itemKey(x.name)&&(y.bk||"")===(x.bk||"")&&num(y.w)===num(x.w)&&
       String(y.price).trim()!==""&&num(parseFloat(y.price))===num(parseFloat(x.price))&&
-      num(parseFloat(y.cost))===num(parseFloat(x.cost));})[0];
+      (y.cost==="")===(x.cost==="")&&num(parseFloat(y.cost))===num(parseFloat(x.cost));})[0];
   if(same){
     same.qty=fmtQty((parseFloat(same.qty)||0)+q);
     if(slot)f.items.splice(f.items.indexOf(slot),1);
@@ -2813,6 +2879,7 @@ function record(){
   var fillLine=function(s,o,k,grp){
     var x=o.x,n=o.n;
     s.name=String(x.name).trim();s.qty=n.q;s.cost=n.c;s.price=n.p;
+    markBlankCost(s,x.cost);
     s.rev=o.rev;s.prof=o.prof;s.cat=x.cat;
     var lk=lineBulk(x); // the weight each one takes off bulk stock
     if(lk){s.bk=lk.bk;s.w=lk.w;}else{delete s.bk;delete s.w;}
@@ -2946,6 +3013,7 @@ function record(){
     }
     if(db.items.some(function(i){return i.name.toLowerCase()===nm.toLowerCase();}))return;
     var it={id:uid(),name:nm,cost:n.c,price:n.p,cat:o.x.cat};
+    markBlankCost(it,o.x.cost);
     if(lines[k].bk){it.bk=lines[k].bk;it.w=lines[k].w;} // tapping it next time comes off the same supply
     db.items.push(it);added.push(it.id);
   });
@@ -2960,7 +3028,7 @@ function record(){
   saveLedger();render();
   // A split that leaves some unpaid: say where the cash that did come in went.
   var went=(sp&&payKind==="debt")?routeNote(lines.map(function(s){return {cat:s.cat,a:partSum(s,"cash")};})):balNote(lines);
-  offerUndo("Recorded"+(multi?" "+lines.length+" items":"")+" · "+(salesHideProfit?money(fs.rev):money(profit)+" profit")+went,function(){
+  offerUndo("Recorded"+(multi?" "+lines.length+" items":"")+" · "+(salesHideProfit||fs.missingCost?money(fs.rev):money(profit)+" profit")+went,function(){
     db.sales=db.sales.filter(function(s){return ids.indexOf(s.id)===-1;});
     if(added.length)db.items=db.items.filter(function(i){return added.indexOf(i.id)===-1;});
     priced.forEach(function(z){delete z.p;});
@@ -3020,7 +3088,7 @@ function startEdit(key){
   }
   // paid = debt part-payments already made toward an item (not initial split-at-sale cash)
   f.items=lines.map(function(l){
-    var x={id:l.id,name:l.name,qty:String(l.qty),cost:String(l.cost),price:String(l.price),cat:saleCat(l),paid:wasSplit?0:cents(partSum(l))};
+    var x={id:l.id,name:l.name,qty:String(l.qty),cost:costInput(l),price:String(l.price),cat:saleCat(l),paid:wasSplit?0:cents(partSum(l))};
     if(l.bk&&l.w>0){x.bk=l.bk;x.w=l.w;}
     return x;});
   var off=cents(lines.reduce(function(a,l){return a+(l.off||0);},0));
@@ -3314,12 +3382,16 @@ function vSales(){
   var dSegs=[{k:"all",l:"All dates"},{k:"today",l:"Today"},{k:"week",l:"Last 7 days"},{k:"month",l:"This month"}];
   var cSegs=[{k:"all",l:"All categories"}].concat(balLabelsArr.map(function(nm,idx){return {k:String(idx),l:nm,idx:idx};})
     .filter(function(g){return !isCatHidden(g.idx)||salesCatFilter===g.k;}));
-  var extraCount=(salesDateFilter!=="all"?1:0)+(salesCatFilter!=="all"?1:0);
+  var extra=!!salesPeriodFilter||salesDateFilter!=="all"||salesCatFilter!=="all";
   var drawerOpen=salesFiltersOpen;
-  var periodPill=salesPeriodFilter?'<div class="period-pill"><span>Period: '+esc(salesPeriodFilter.label)+'</span>'+
-    '<button type="button" id="sales-clear-period" aria-label="Clear period filter">×</button></div>':"";
+  function chip(kind,label){
+    return '<button type="button" id="sales-clear-'+kind+'" aria-label="Remove '+kind+' filter: '+esc(label)+'">'+esc(label)+'<span aria-hidden="true">×</span></button>';
+  }
+  var date=salesPeriodFilter?salesPeriodFilter.label:dSegs.find(function(g){return g.k===salesDateFilter;}).l;
+  var active=(salesPeriodFilter||salesDateFilter!=="all"?chip("date",date):"")+
+    (salesCatFilter!=="all"?chip("category",balLabelsArr[salesCatFilter]):"");
   return '<p class="intro">Sales grouped by day. Tap any row to view, edit, or print a receipt.</p>'+
-  banner+periodPill+
+  banner+
   '<div class="filter-card">'+
     '<div class="toolbar"><input type="text" id="sales-search" placeholder="Search sales…" value="'+esc(salesSearchQ)+'">'+
       '<button id="sales-sortToggle">'+(salesSortDesc?"Newest ▾":"Oldest ▴")+'</button></div>'+
@@ -3327,7 +3399,7 @@ function vSales(){
       return '<button data-sfilter="'+g.k+'" class="'+(salesPayFilter===g.k?"on":"")+'">'+
         (g.c?'<span class="dot" style="width:7px;height:7px;background:'+g.c+'"></span>':'')+g.l+'</button>';}).join("")+'</div>'+
     '<div class="filter-acts">'+
-      '<button type="button" id="sales-filters-toggle" class="filter-toggle'+(drawerOpen||extraCount?" on":"")+'" aria-expanded="'+(drawerOpen?"true":"false")+'">Date &amp; Category'+(extraCount?' · '+extraCount:'')+(drawerOpen?' ▴':' ▾')+'</button>'+
+      '<button type="button" id="sales-filters-toggle" class="filter-toggle'+(drawerOpen||extra?" on":"")+'" aria-expanded="'+(drawerOpen?"true":"false")+'">Date &amp; category'+(drawerOpen?' ▴':' ▾')+'</button>'+
       hideProfitBtnHtml("sales-hide-profit")+
     '</div>'+
     (drawerOpen?'<div class="filter-drawer">'+
@@ -3336,6 +3408,7 @@ function vSales(){
       '<div class="filter-group"><div class="lab">Category</div><div class="seg sub-seg" id="sales-cseg">'+cSegs.map(function(g){
         return '<button data-scfilter="'+g.k+'" class="'+(salesCatFilter===g.k?"on":"")+'">'+esc(g.l)+'</button>';}).join("")+'</div></div>'+
     '</div>':'')+
+    '<div class="active-filters" id="sales-active">'+active+'<button type="button" id="sales-clear-all">Clear all</button></div>'+
   '</div>'+
   '<div id="sales-list"></div>';
 }
@@ -3372,6 +3445,7 @@ function renderSalesList(){
   db.sales.forEach(function(s){if(matchesSalesSearch(s,q)&&matchesPayFilter(s)&&matchesDateFilter(s)&&matchesCatFilter(s))hit[saleKey(s)]=1;});
   var filtered=db.sales.filter(function(s){return hit[saleKey(s)]===1;});
   var narrowed=!!q||salesPayFilter!=="all"||salesDateFilter!=="all"||salesCatFilter!=="all"||!!salesPeriodFilter;
+  var active=$("sales-active");if(active)active.hidden=!narrowed;
   if(!filtered.length){
     list.innerHTML=narrowed?'<div class="muted">No matching sales.</div>'
       :'<div class="empty-state">'+ICON.list+'<div>No sales yet</div>'+
@@ -4198,26 +4272,48 @@ function balRestore(snap){balBase=snap.base;saveBalBase();balData=snap.data;save
    (a starting amount, or one set by hand) isn't split, since Ledger can't tell what part was profit. */
 function openReupSheet(i){
   var label=balLabelsArr[i],bd=balBreakdown(i);
-  var prof=bmoney(balDisplay().cash);
+  var before=balDisplay(),drawer=totalOf(before);
   var facts='<div class="sd-facts reup-facts">'+
     '<span>In '+esc(label)+' now</span><b>'+bmoney(bd.total)+'</b>'+
-    (bd.start>0&&bd.sales>0?'<span>Already there before</span><b>'+bmoney(bd.start)+'</b>':'')+
-    (bd.sales>0?'<span>From cash sales'+(bd.start>0?' since':'')+'</span><b>'+bmoney(bd.sales)+'</b>'+
+    (bd.start>0&&bd.sales>0?'<span>Starting amount</span><b>'+bmoney(bd.start)+'</b>':'')+
+    (bd.sales>0?'<span>From cash sales</span><b>'+bmoney(bd.sales)+'</b>'+
       '<span class="reup-sub">Your cost on what sold</span><b class="reup-sub">'+money(bd.cost)+'</b>'+
       '<span class="reup-sub">Profit</span><b class="reup-sub '+(bd.profit>0?"green":"")+'">'+money(bd.profit)+'</b>':'')+
     '</div>';
   var move=bd.profit>0
     ?'<label class="check-row reup-move"><input type="checkbox" id="reup-move" checked>'+
-      '<span>Add the <b>'+money(bd.profit)+'</b> profit to Profit <span class="nw">('+prof+' now)</span></span></label>'
+      '<span>Move <b>'+money(bd.profit)+'</b> to Profit</span></label>'
     :(bd.sales>0?'<div class="hint-line">No profit to move: what sold didn\'t make more than it cost.</div>':'');
   openSheet(sheetHead("Reup "+label)+
     '<p class="sheet-lead">'+esc(label)+' goes back to $0 and starts adding up again from your next cash sale.</p>'+
-    facts+move+reupStockHtml(i)+
+    facts+move+
+    '<div class="reup-after"><b>After Reup</b><div class="sd-facts" aria-live="polite">'+
+      '<span>'+esc(label)+'</span><b>'+money(0)+'</b>'+
+      '<span>Profit</span><b id="reup-profit"></b>'+
+      '<span>Cash drawer</span><b id="reup-drawer"></b></div></div>'+
+    reupStockHtml(i)+
     (bd.start>0&&bd.sales>0?'<div class="hint-line">The '+bmoney(bd.start)+' that was already there isn\'t split, since Ledger can\'t tell how much of it was profit.</div>':'')+
     '<div class="modal-actions"><button class="cancel" data-sheet-close>Cancel</button>'+
     '<button class="save" id="reup-go">Reup '+esc(label)+'</button></div>',
-    function(){$("reup-go").onclick=function(){
-      var m=$("reup-move"),add=m&&m.checked?balBreakdown(i).profit:0;
+    function(){
+      var m=$("reup-move");
+      function preview(){
+        var add=m&&m.checked?bd.profit:0;
+        $("reup-profit").textContent=money(cents(before.cash+add));
+        $("reup-drawer").textContent=money(cents(drawer-bd.total+add));
+      }
+      if(m)m.onchange=preview;
+      preview();
+      $("reup-go").onclick=confirmReup;
+    });
+    function confirmReup(){
+      var m=$("reup-move");
+      var live=balDisplay(),now=balBreakdown(i);
+      if(balLabelsArr[i]!==label||now.total!==bd.total||now.profit!==bd.profit||
+         live.cash!==before.cash||cents(totalOf(live))!==cents(drawer)){
+        closeSheet();render();return toast("Balance changed. Open Reup again to review the amounts.");
+      }
+      var add=m&&m.checked?bd.profit:0;
       var snap=balSnapshot();
       // Stock you bought with it goes onto the counts.
       var stBefore=[];
@@ -4243,7 +4339,7 @@ function openReupSheet(i){
         balRestore(snap);
         if(stBefore.length){stBefore.forEach(function(b){b.it.st=b.st;});saveLedger();}
       });
-    };});
+    }
 }
 function balChipsHtml(latest){
   var labels=balLabelsArr,keys=catKeys();
@@ -4270,6 +4366,7 @@ function balSplitHtml(latest){
   return '<div>Category cash<b>'+bmoney(inv)+'</b></div><div>Profit<b>'+bmoney(latest.cash)+'</b></div>';
 }
 
+var balanceView="money";
 var balFormOpen=false; // the "Set amounts by hand" form is tucked away until it's needed
 var cashLogOpen=false;
 
@@ -4719,6 +4816,18 @@ function epayWalletCardHtml(){
 }
 
 function vBalance(){
+  if(balEditingId&&!balData.some(function(e){return e.id===balEditingId;}))balEditingId=null;
+  var alerts=stockAlertState();
+  var top='<div class="seg tot-seg balance-switch" role="group" aria-label="Balance view">'+
+    ["Money","Stock","History"].map(function(name){
+      var key=name.toLowerCase(),on=balanceView===key;
+      var count=key==="stock"&&alerts.total?'<span class="low-count" aria-label="'+alerts.total+' to restock">'+alerts.total+'</span>':'';
+      return '<button type="button" data-bview="'+key+'" class="'+(on?'on':'')+'" aria-pressed="'+on+'"'+
+        (!on&&(balFormOpen||balEditingId)?' disabled':'')+'>'+name+count+'</button>';
+    }).join("")+'</div>'+
+    '<div class="banner" id="bal-backupBanner"><span class="bn-msg" id="bal-backupMsg"></span><button id="bal-backupNow">Back up</button></div>';
+  if(balanceView==="stock")return top+stockCardHtml(alerts);
+
   // Works from the copy in memory. (Re-reading storage here used to throw away an entry
   // whenever the save had failed, e.g. with storage full.)
   var labels=balLabelsArr,keys=catKeys();
@@ -4770,13 +4879,10 @@ function vBalance(){
     :'<div class="bal-actions"><button class="btn w" id="bal-shift-close">Close shift / Count cash</button>'+
       '<div class="bal-sec-acts"><button class="btn alt" id="bal-move-cash">Move cash ⇄</button><button class="btn alt" id="bal-form-open">Set by hand</button></div></div>';
 
-  return '<p class="intro">Physical cash drawer by category, E-Pay wallet, and stock counts.</p>'+
-  '<div class="banner" id="bal-backupBanner"><span class="bn-msg" id="bal-backupMsg"></span><button id="bal-backupNow">Back up</button></div>'+
-  hero+form+
-  '<div class="sec">E-Pay &amp; activity</div>'+
-  epayWalletCardHtml()+cashLogCardHtml()+
-  stockCardHtml()+
-  '<div class="sec">History</div>'+
+  if(balanceView==="money")return top+hero+form+epayWalletCardHtml();
+  if(editingEntry)return top+form;
+  return top+cashLogCardHtml()+
+  '<div class="sec">Daily balances</div>'+
   '<div class="toolbar"><input type="text" id="bal-search" placeholder="Search by date or notes" value="'+esc(balSearchQ)+'">'+
     '<button id="bal-sortToggle">'+(balSortDesc?"Newest ▾":"Oldest ▴")+'</button></div>'+
   '<div id="bal-list"></div>'+
@@ -4784,13 +4890,13 @@ function vBalance(){
 }
 
 function renderBalList(){
+  if(!$("bal-list"))return;
   var labels=balLabelsArr;
   var q=$("bal-search")?$("bal-search").value.trim():balSearchQ;
   balSearchQ=q;
   var data=balNewestFirst().filter(function(e){return balMatchesSearch(e,q);});
   if(!balSortDesc)data.reverse();
   var list=$("bal-list"),empty=$("bal-empty");
-  if(!list)return;
   if(!data.length){
     list.innerHTML="";
     empty.style.display="block";
@@ -4903,6 +5009,14 @@ function cancelUndo(){
 }
 
 function wireBalance(){
+  document.querySelectorAll("[data-bview]").forEach(function(btn){
+    btn.onclick=function(){
+      if(balanceView===btn.dataset.bview)return;
+      balanceView=btn.dataset.bview;
+      render();
+      document.querySelector('[data-bview="'+balanceView+'"]').focus({preventScroll:true});
+    };
+  });
   balFormTotals();
   updateBalSummary();
   updateBalBackupBanner();
@@ -5051,7 +5165,7 @@ function vBackup(){
     return '<div class="item-edit">'+
       '<div class="lab">'+(isNew?"New Quick pick item":"Item name")+'</div><input id="item-edit-name" autocomplete="off" placeholder="e.g. Lemonade, Chicken plate" value="'+esc(isNew?"":i.name)+'">'+
       '<div class="cols" style="margin-top:10px">'+
-        '<div><div class="lab">Your cost</div><input id="item-edit-cost" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" value="'+esc(isNew?"":i.cost)+'"></div>'+
+        '<div><div class="lab">Your cost</div><input id="item-edit-cost" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" value="'+esc(isNew?"":costInput(i))+'"></div>'+
         '<div><div class="lab">Sell price</div><input id="item-edit-price" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" value="'+esc(isNew?"":i.price)+'"></div>'+
       '</div>'+
       '<div class="lab">Balance category</div>'+
@@ -5074,8 +5188,8 @@ function vBackup(){
     if(editingItemId===i.id)return itemEditorForm(i,false);
     return '<div class="item-row"><div style="min-width:0">'+
       '<div class="item-name">'+esc(i.name)+'</div>'+
-      '<div class="tiny">'+money(i.price)+' · cost '+money(i.cost)+
-      ' · <b class="'+(i.price-i.cost>=0?"green":"red")+'">'+money(i.price-i.cost)+' profit</b>'+
+      '<div class="tiny">'+money(i.price)+(costInput(i)===""?' · <span class="amber">Cost missing</span>':' · cost '+money(i.cost)+
+      ' · <b class="'+(i.price-i.cost>=0?"green":"red")+'">'+money(i.price-i.cost)+' profit</b>')+
       ((i.bk&&i.w>0&&bulkById(i.bk))?' · '+wSmall(i.w)+' of '+esc(bulkName(bulkById(i.bk))):'')+
       (i.st?' · <span class="'+stockClass(stockLeft(i,sm),i)+'">'+(stockLeft(i,sm)<=0?"out of stock":fmtQty(stockLeft(i,sm))+" in stock")+'</span>':'')+'</div></div>'+
       '<div class="item-acts">'+
@@ -5353,8 +5467,10 @@ function backupText(pretty){
     sales:db.sales,items:db.items,expenses:db.exp,people:db.people,bulk:db.bulk,shrink:db.shrink,
     balance:balData,balanceLabels:balLabelsArr,balanceHidden:balHiddenArr,balanceBase:balBase},storeReplacer,pretty?1:0);
 }
-function markFullBackupDone(msg){
+function markFullBackupDone(changes){
   if(demo)return;
+  // The book may have changed in another window while the share sheet was open.
+  if(changes!==getChanges())return toast("The book changed. Back up again to include the latest changes.",4500);
   setLedgerExportCount(db.sales.length);
   setBalExportCount(balData.length);
   setBackupAt();
@@ -5362,29 +5478,30 @@ function markFullBackupDone(msg){
   if(tab==="balance")updateBalBackupBanner();
   if(tab==="backup"||tab==="sales")render();
   updateBackupDot();
-  toast(msg||"Full backup saved");
+  toast("Backup confirmed");
 }
 function doFullBackup(){
   try{
-    saveFile("ledger-full-backup-"+isoStamp()+".json",backupText(true),"application/json",function(){markFullBackupDone();},true);
+    var changes=getChanges();
+    saveFile("ledger-full-backup-"+isoStamp()+".json",backupText(true),"application/json",function(){markFullBackupDone(changes);},true);
   }catch(e){toast("Backup failed");}
 }
 // Copy the whole backup as text, for pasting into a note or an email. Only counts as backed up
 // once you say you've pasted it somewhere.
 // (text = a backup made already, e.g. a password-protected one; otherwise the plain full backup.)
-function copyBackup(text){
+function copyBackup(text,changes){
   if(demo)return toast("Backups are off in demo mode");
-  if(typeof text!=="string"){try{text=backupText(false);}catch(e){return toast("Backup failed");}}
+  if(typeof text!=="string"){try{changes=getChanges();text=backupText(false);}catch(e){return toast("Backup failed");}}
   copyText(text,function(pasted){
-    if(pasted)return markFullBackupDone("Backup saved");
+    if(pasted)return markFullBackupDone(changes);
     openSheet(sheetHead("Backup copied")+
       '<p class="sheet-lead">Now paste it somewhere safe, like a note or an email to yourself. '+
       'To get everything back later, use <b>Paste backup</b> in Settings.</p>'+
       '<div class="modal-actions"><button class="cancel" id="copy-again">Copy again</button>'+
       '<button class="save" id="copy-ok">I\'ve pasted it</button></div>',
       function(){
-        $("copy-again").onclick=function(){closeSheet();copyBackup(text);};
-        $("copy-ok").onclick=function(){closeSheet();markFullBackupDone("Backup saved");};
+        $("copy-again").onclick=function(){closeSheet();copyBackup(text,changes);};
+        $("copy-ok").onclick=function(){closeSheet();markFullBackupDone(changes);};
       });
   });
 }
@@ -5436,12 +5553,12 @@ function updateBackupDot(){
   b.setAttribute("aria-label",due?"Backup and settings (backup due)":"Backup and settings");
 }
 function lastBackupHtml(){
-  var at=getBackupAt();
-  if(!at)return '<div class="last-backup" style="color:var(--negative)"><span class="dot owed"></span>Never backed up on this device</div>';
-  var n=daysSince(at);
-  var col=n>=30?"var(--negative)":n>=7?"var(--warning)":"var(--positive)";
-  return '<div class="last-backup" style="color:'+col+'"><span class="dot" style="background:'+col+'"></span>Last full backup '+agoLabel(at)+
-    ' · '+at.toLocaleDateString(undefined,{month:"short",day:"numeric"})+'</div>';
+  var at=getBackupAt(),changes=getChanges()||0;
+  if(!at)return '<div class="last-backup" style="color:var(--text-secondary)">No confirmed backup on this device</div>';
+  var col=backupDue()?"var(--warning)":"var(--positive)";
+  return '<div class="last-backup"><span class="dot" style="background:'+col+'"></span><div>Last backup: '+
+    esc(at.toLocaleString(undefined,{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"}))+
+    '<small>'+(changes?changes+(changes===1?' change':' changes')+' since then':'No changes since then')+'</small></div></div>';
 }
 
 function doBalExport(){
@@ -5785,8 +5902,8 @@ function restockText(){
   return "Restock list, "+prettyDay(localISODate())+"\n\n"+L.map(function(o){
     return "- "+o.name+": "+(o.out?"out":o.left+" left")+(o.sold?" (sold "+o.sold+" in the last 7 days)":"");}).join("\n");
 }
-function stockCardHtml(){
-  var al=stockAlertState();
+function stockCardHtml(al){
+  al=al||stockAlertState();
   var sm=stockMap(),bm=bulkMap(),worth=0,retail=0;
   var bulk=db.bulk.map(function(b){
     var left=bulkLeft(b,bm);
@@ -5803,7 +5920,7 @@ function stockCardHtml(){
   var shrinkTot=cents((db.shrink||[]).reduce(function(a,x){return a+x.cost;},0));
   var shrinkLine=(db.shrink&&db.shrink.length)?'<div class="shrink-line"><span>Stock loss / comps: <b>'+db.shrink.length+'</b> ('+money(shrinkTot)+' cost)</span>'+
     '<button type="button" class="mini-btn" id="shrink-log-btn">View log</button></div>':'';
-  return '<div class="row" style="margin:22px 4px 10px"><div class="sec" style="margin:0">Stock</div>'+valHtml+'</div>'+
+  return '<div class="row" style="margin:18px 2px 10px"><div class="sec" style="margin:0">On hand</div>'+valHtml+'</div>'+
     '<div class="card stock-card">'+
     (al.total?'<div class="low-line"><span>'+al.total+' to restock</span><button type="button" class="mini-btn" id="restock-list">Restock list</button></div>':'')+
     bulk.map(function(o){
@@ -5929,7 +6046,7 @@ function openRestockSheet(id){
   openSheet(sheetHead("Restock "+it.name)+
     '<p class="sheet-lead">Ledger counts <b>'+fmtQty(left)+'</b> in stock right now.</p>'+
     '<div class="grid"><div><label for="rs-add">How many you added</label><input id="rs-add" type="number" inputmode="decimal" step="any" min="0" placeholder="0"></div>'+
-    '<div><label for="rs-cost">Your cost each</label><input id="rs-cost" type="number" inputmode="decimal" step="0.01" min="0" value="'+esc(it.cost)+'"></div></div>'+
+    '<div><label for="rs-cost">Your cost each</label><input id="rs-cost" type="number" inputmode="decimal" step="0.01" min="0" value="'+esc(costInput(it))+'"></div></div>'+
     '<label for="rs-set">Count is off? Set it to</label><input id="rs-set" type="number" inputmode="decimal" step="any" min="0" placeholder="Leave empty to keep counting from '+fmtQty(left)+'">'+
     '<div class="hint-line">A new cost is used for sales from now on. Sales already recorded keep the cost they had.</div>'+
     '<button type="button" class="btn alt sm w" id="rs-shrink" style="margin-top:10px">Log loss / comp / damage</button>'+
@@ -5951,14 +6068,16 @@ function openRestockSheet(id){
         var hasSet=$("rs-set").value.trim()!=="";
         if(hasSet&&(!isFinite(setTo)||setTo<0))return toast("The count can't be negative");
         if(!hasSet&&$("rs-add").value.trim()!==""&&(!isFinite(add)||add<0))return toast("Enter how many you added");
-        if(!isFinite(cost)||cost<0)return toast("Your cost can't be negative");
+        var rawCost=$("rs-cost").value;
+        if(rawCost===""&&costInput(live)==="")cost=0;
+        if(!isFinite(cost)||cost<0)return toast("Enter a cost of $0 or more");
         var n=hasSet?setTo:Math.max(0,liveLeft)+(isFinite(add)?add:0);
         var same=Math.abs(n-liveLeft)<0.005&&Math.abs(cost-num(live.cost))<0.005;
-        if(same){closeSheet();return;}
-        var before={st:JSON.parse(JSON.stringify(live.st)),cost:live.cost,low:live.low};
-        setStock(live,n);live.cost=cost;
+        if(same&&(rawCost==="")===(costInput(live)==="")){closeSheet();return;}
+        var before={st:JSON.parse(JSON.stringify(live.st)),cost:live.cost,rawCost:costInput(live),low:live.low};
+        setStock(live,n);live.cost=cost;markBlankCost(live,rawCost);
         closeSheet();saveLedger();render();
-        offerUndo(live.name+": "+fmtQty(n)+" in stock",function(){live.st=before.st;live.cost=before.cost;if(before.low!=null)live.low=before.low;saveLedger();});
+        offerUndo(live.name+": "+fmtQty(n)+" in stock",function(){live.st=before.st;live.cost=before.cost;markBlankCost(live,before.rawCost);if(before.low!=null)live.low=before.low;saveLedger();});
       };
     });
 }
@@ -6643,7 +6762,7 @@ function startSaleFor(k,repeat){
     f.items=g.lines.map(function(l){
       // Today's price and cost if it's still a Quick pick item, otherwise what it was last time.
       var it=itemByName(l.name);
-      var x={id:null,name:l.name,qty:String(l.qty),cost:String(it?it.cost:l.cost),price:String(it?it.price:l.price),cat:saleCat(l)};
+      var x={id:null,name:l.name,qty:String(l.qty),cost:costInput(it||l),price:String(it?it.price:l.price),cat:saleCat(l)};
       if(l.bk&&l.w>0&&bulkById(l.bk)){x.bk=l.bk;x.w=l.w;} // comes off the same bulk stock again
       return x;
     });
@@ -6798,13 +6917,14 @@ function openProtectSheet(){
         var a=$("enc-pw").value,b=$("enc-pw2").value,plain;
         if(a.length<6)return toast("Use at least 6 characters");
         if(a!==b)return toast("The two passwords don't match");
+        var changes=getChanges();
         try{plain=backupText(false);}catch(e){return toast("Backup failed");}
         busy=true;toast("Scrambling your backup…",5000);
         encryptBackup(plain,a).then(function(txt){
           closeSheet();$("toast").className="";
           if(asFile)saveFile("ledger-protected-backup-"+isoStamp()+".json",txt,"application/json",
-            function(){markFullBackupDone("Protected backup saved");},function(){copyBackup(txt);});
-          else copyBackup(txt);
+            function(){markFullBackupDone(changes);},function(){copyBackup(txt,changes);});
+          else copyBackup(txt,changes);
         },function(){busy=false;toast("Couldn't make the protected backup");});
       };
       $("enc-file").onclick=function(){go(true);};
@@ -6844,7 +6964,7 @@ function blankForm(){
 }
 function resetViewState(){
   editing=null;openCust=null;openSale=null;totAnchor=null;totMode="month";expShowAll=false;topAll={item:false,cust:false};
-  balEditingId=null;balFormOpen=false;pendingRestore=null;confirmDel=null;editingItemId=null;
+  balEditingId=null;balFormOpen=false;balanceView="money";pendingRestore=null;confirmDel=null;editingItemId=null;
   salesSearchQ="";salesPayFilter="all";salesDateFilter="all";salesCatFilter="all";salesFiltersOpen=false;salesPeriodFilter=null;qpCatFilter="all";peopleQ="";balSearchQ="";salesLimit=SALES_PAGE;custShowAll=nullMap();ppSplitCust=null;
 }
 function demoStart(){
@@ -6956,13 +7076,18 @@ function maybeWhatsNew(){
   openSheet(sheetHead("New in Ledger "+APP_VERSION)+
     '<p class="sheet-lead">Your sales, people and Balance are all still here. Here\'s what changed:</p>'+
     '<ul class="wn-list">'+
+    li("Faster checkout","Pick your items, choose a payment and record. Tap <b>+ Customer</b> to add a name. Unpaid sales ask automatically, and a missing cost is flagged before you record.")+
+    li("Three views in Balance","Switch between <b>Money</b>, <b>Stock</b> and <b>History</b>. Reup shows your new drawer and profit amounts before you confirm.")+
+    li("Easier to read","Larger labels and clearer spacing throughout. In Sales, remove a date or category by tapping it, or reset everything with <b>Clear all</b>.")+
+    li("Confirm your backup","Check that the file is saved before confirming. Settings shows when you backed up and how many changes you’ve made since.")+
+    '</ul><details class="more"><summary>Earlier releases'+ICON.right+'</summary><ul class="wn-list">'+
     li("Cleaner layout &amp; sections (1.13.2)","<b>Sales</b> now tucks Date and Category filters into a tidy <b>Filters</b> panel so more sales fit on screen. <b>People</b> separates <b>Needs payment</b> from <b>Paid up</b> with a cleaner expanded drawer. <b>Totals</b>, <b>Balance</b> and <b>Settings</b> are grouped into clear, scannable sections with compact cash drawer rows and stat pills.")+
     li("Smarter Balance &amp; E-Pay tracking (1.13.1)","<b>Move cash</b> and <b>Close shift</b> by category now only reset the stacks that changed, so your other stacks keep their Reup profit numbers. Back-dated E-Pay sales and expenses now count in your E-Pay wallet, and deleting a cash expense won't add extra Profit.")+
     li("Better offline &amp; venue Wi-Fi","Ledger now opens right away from cache on slow or flaky venue Wi-Fi, and ignores Wi-Fi login pages so they can't replace your offline app.")+
     li("Edit Split sales &amp; safer drafts","You can now edit a <b>Split</b> sale's Cash/E-Pay amounts, lower its price, or switch it to Unpaid cleanly. Pressing <b>Enter</b> in a price box won't accidentally record a sale, leaving an edit with unsaved changes asks first, and your half-typed New sale draft stays safe.")+
-    li("Clearer setup &amp; PIN recovery","Rename categories right from <b>New sale</b>, Balance now says <b>Category cash</b> instead of Inventory, desktop downloads skip the extra confirmation popup, and the lock screen has a <b>Forgot PIN?</b> reset if you ever get locked out.")+
+    li("Clearer setup &amp; PIN recovery","Rename categories right from <b>New sale</b>, Balance now says <b>Category cash</b> instead of Inventory, and the lock screen has a <b>Forgot PIN?</b> reset if you ever get locked out.")+
     li("Sort your customers (1.13)","Under <b>People</b>, sort by <b>Frequent buyers</b>, <b>Recently active</b> or <b>Most profitable</b>. Anyone with an unpaid tab always stays at the top.")+
-    li("Percent discounts","Under <b>More details</b> on New sale, tap <b>%</b> to take a percentage off instead of a dollar amount.")+
+    li("Percent discounts","Under <b>Details</b> on New sale, tap <b>%</b> to take a percentage off instead of a dollar amount.")+
     li("Restock list","When something is out or running low, <b>Balance → Stock</b> has a list you can copy or send, with how much of each sold in the last 7 days.")+
     li("Totals, easier to read","Big amounts no longer run into each other. Tap a top item to see its sales, or a top customer to open them. <b>Hide profit</b> now covers Totals and the shared summary too.")+
     li("Change a price right on the order (1.12)","Every item in a sale now has its own price box. Tap it and type what you're charging this time. It only changes this sale; your <b>Quick pick</b> price stays the same.")+
@@ -6988,7 +7113,7 @@ function maybeWhatsNew(){
     li("Profit","Profit is now kept on its own (deleting a History row can\'t change it), and <b>Take out</b> lets you take some or all of it.")+
     li("Safer backups","Restore can be undone, the backup reminder notices edits and deletes, and there\'s a password-protected backup under More backup options.")+
     li("Demo mode","In Settings: made-up numbers for showing Ledger to someone, with your real data untouched.")+
-    '</ul><div class="modal-actions"><button class="save" data-sheet-close>Got it</button></div>');
+    '</ul></details><div class="modal-actions"><button class="save" data-sheet-close>Got it</button></div>');
 }
 
 /* ============================================================
@@ -7098,13 +7223,14 @@ function liveTotals(){
   var t=formTotals();
   var r=$("o-rev"),o=$("o-prof"),pr=$("pay-route"),dh=$("disc-hint");
   if(r)r.textContent=money(t.rev);
-  if(o){o.textContent=salesHideProfit?"":money(t.prof)+" profit";o.className=t.prof>=0?"green":"red";}
-  var ow=$("o-warn");if(ow)ow.textContent=(t.rev>0&&t.prof<0)?" · below cost":"";
+  if(o){o.textContent=saleProfitText(t);o.className=saleProfitClass(t);}
+  var cost=$("cost-hint");if(cost)cost.textContent=costHint(t);
+  var ow=$("o-warn");if(ow)ow.textContent=(!salesHideProfit&&!t.missingCost&&t.rev>0&&t.prof<0)?" · below cost":"";
   if(pr)pr.innerHTML=payRouteHtml();
   if(dh)dh.innerHTML=discHintHtml(t);
-  var sh=$("split-hint"),cl=$("cust-lab"),st=$("stock-hint"),ch=$("cust-hint"),pm=$("price-mem");
+  var sh=$("split-hint"),st=$("stock-hint"),ch=$("cust-hint"),pm=$("price-mem");
   if(sh)sh.innerHTML=splitHintHtml(t);
-  if(cl)cl.innerHTML=custLabHtml(); // a split that leaves some unpaid needs a name
+  updateCustomer(t);
   if(st)st.innerHTML=stockHintHtml();
   if(ch&&$("i-cust"))ch.innerHTML=custHint($("i-cust").value);
   if(pm)pm.innerHTML=priceMemHtml();
@@ -7194,6 +7320,11 @@ function wire(){
     });
     // Customer: the chips under the box narrow down as you type; tap one to fill it in.
     var ci=$("i-cust"),cc=$("cust-chips");
+    $("add-customer").onclick=function(){
+      f.customerOpen=true;
+      updateCustomer(formTotals());
+      ci.focus();
+    };
     var custChanged=function(){
       f.cust=ci.value;
       var h=$("cust-hint");if(h)h.innerHTML=custHint(ci.value);
@@ -7214,7 +7345,7 @@ function wire(){
       var it=db.items.filter(function(i){return i.name.toLowerCase()===k;})[0];
       var pr=$("i-price"),co=$("i-cost");
       if(!it||!pr||pr.value!=="")return;
-      ni.value=it.name;pr.value=String(it.price);if(co)co.value=String(it.cost);
+      ni.value=it.name;pr.value=String(it.price);if(co)co.value=costInput(it);
       var x=cur();
       x.cat=isValidCat(it.cat)?it.cat:firstVisibleCat();
       if(it.bk&&it.w>0){x.bk=it.bk;x.w=it.w;}else{delete x.bk;delete x.w;}
@@ -7267,7 +7398,7 @@ function wire(){
         var it=itemById(b.dataset.preset);
         if(!it)return;
         addPick(function(x){
-          x.name=it.name;x.cost=String(it.cost);x.price=String(it.price);
+          x.name=it.name;x.cost=costInput(it);x.price=String(it.price);
           x.cat=isValidCat(it.cat)?it.cat:firstVisibleCat();
           if(it.bk&&it.w>0){x.bk=it.bk;x.w=it.w;}
         });
@@ -7354,14 +7485,18 @@ function wire(){
       salesDateFilter=b.dataset.sdfilter;
       render();
     };
-    var scp=$("sales-clear-period");
-    if(scp)scp.addEventListener("click",function(){salesPeriodFilter=null;render();});
+    var clearDate=$("sales-clear-date"),clearCat=$("sales-clear-category");
+    if(clearDate)clearDate.onclick=function(){salesPeriodFilter=null;salesDateFilter="all";render();};
+    if(clearCat)clearCat.onclick=function(){salesCatFilter="all";render();};
+    $("sales-clear-all").onclick=function(){
+      salesPeriodFilter=null;salesDateFilter="all";salesCatFilter="all";salesPayFilter="all";
+      salesSearchQ="";salesFiltersOpen=false;salesLimit=SALES_PAGE;render();
+    };
     var cseg=$("sales-cseg");
     if(cseg)cseg.onclick=function(ev){
       var b=ev.target.closest("[data-scfilter]");if(!b)return;
       salesCatFilter=b.dataset.scfilter;
-      cseg.querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x===b);});
-      renderSalesList();
+      render();
     };
     wireHideProfitBtn("sales-hide-profit",renderSalesList);
     var salesBackupNow=$("sales-backup-now");
@@ -7483,6 +7618,7 @@ function wire(){
         if(sv!==""&&!(parseFloat(sv)>=0))return toast("In stock can't be negative");
         if(isNew){
           it=normItem({id:uid(),name:name,cost:cost,price:price,cat:cat});
+          markBlankCost(it,$("item-edit-cost").value);
           var be0=$("item-edit-bk");
           if(be0){var blk0=readBulkOpt(be0.value);if(blk0){it.bk=blk0.bk;it.w=blk0.w;}}
           if(sv!=="")setStock(it,parseFloat(sv));
@@ -7495,6 +7631,7 @@ function wire(){
         // the count again from what's typed here.
         var left=stockLeft(it),renamed=itemKey(name)!==itemKey(it.name);
         it.name=name;it.cost=cost;it.price=price;it.cat=cat;
+        markBlankCost(it,$("item-edit-cost").value);
         var be=$("item-edit-bk");
         if(be){var blk=readBulkOpt(be.value);if(blk){it.bk=blk.bk;it.w=blk.w;}else{delete it.bk;delete it.w;}}
         if(sv==="")delete it.st;
@@ -7840,8 +7977,8 @@ function helpHtml(){
       'Profit is worked out for you: (sell price − your cost) × qty.</p>'+
       '<p style="margin-top:8px">Selling more than one thing? Keep tapping. <b>−</b> and <b>+</b> change how many, and the price box on each item changes what you charge for it in this sale only. Tap an item\'s name to change anything else about it. '+
       'Each item keeps its own Balance category, so the cash from each one goes to the right place. '+
-      'Discount ($ or %), date and note are under <b>More details</b>; a discount is split across the items the same way.</p>'+
-      '<p style="margin-top:8px">Sold to them before? Tap their name under the Customer box instead of typing it.</p>')+
+      'Discount ($ or %), date and note are under <b>Details</b>; a discount is split across the items the same way. Leaving a cost blank counts it as $0.</p>'+
+      '<p style="margin-top:8px">Tap <b>+ Customer</b> to add a name or pick a recent customer. If anything is unpaid, the name box opens automatically.</p>')+
     item("card","Cash, <span class=nw>E-Pay</span> and Unpaid",
       '<div class="help-pay">'+
       '<span class="k" style="color:var(--positive)"><span class="dot cash"></span>Cash</span><span>Paid in cash.</span>'+
@@ -7861,7 +7998,8 @@ function helpHtml(){
       'Money counts on the day it comes in, so a debt paid today shows up today.</p>'+
       '<p style="margin-top:8px">Add <b>Expenses</b> (gas, bags, supplies, fees) to see what\'s left over after them.</p>')+
     item("wallet","Balance",
-      '<p>The cash from your sales, kept by category. Each cash sale adds to its category; '+
+      '<p><b>Money</b> shows your E-Pay wallet and cash drawer separately. <b>History</b> shows today’s cash log and daily balances.</p>'+
+      '<p style="margin-top:8px">Each cash sale adds to its category; '+
       'in a sale with several items, each item adds to its own. '+
       'Tap <b>Reup</b> to start a category over at $0, like when you restock. It shows how much of that cash was profit '+
       '(from the costs you entered) and can add it to <b>Profit</b>. Tap <b>Take out</b> when you pay yourself from Profit. <span class=nw>E-Pay</span> never counts here.</p>'+
@@ -7871,7 +8009,7 @@ function helpHtml(){
       'Tap <b>Add bulk stock</b>, say how much you have and which sizes you sell. On New sale, tap a size and its weight comes off that one supply. '+
       'If a sale shouldn\'t come off stock, tap the item\'s name in the sale, then tap the lit size. Ledger counts 28 g to the oz and 16 oz to the lb.</p>')+
     item("shield","Keep a backup",
-      '<p>Everything is saved on this device only. Every so often, go to Settings → <b>Back up everything</b> and keep the file somewhere safe. '+
+      '<p>Everything is saved on this device only. Every so often, go to Settings → <b>Back up everything</b> and keep the file somewhere safe. Tap <b>Confirm saved</b> once you see it. '+
       'If saving a file doesn\'t work where you open Ledger, use <b>Copy backup as text</b> and paste it into a note or an email to yourself. '+
       'A dot on the gear means a backup is due.</p>'+
       '<p style="margin-top:8px">Want to show Ledger to someone? Settings → <b>Demo mode</b> fills it with made-up numbers and leaves yours untouched.</p>');
@@ -8011,7 +8149,7 @@ function refreshAfterOtherTab(){
   if(!appUnlocked)return;
   if(document.body.getAttribute("data-tab")==="lock"){render();return;} // PIN removed in the other tab
   if(tab==="new"){var h=$("cust-hint"),ci=$("i-cust");if(h&&ci)h.innerHTML=custHint(ci.value);return;}
-  if(tab==="balance"){updateBalSummary();updateBalBackupBanner();renderBalList();return;}
+  if(tab==="balance"&&($("bal-form")||isTyping())){updateBalSummary();updateBalBackupBanner();renderBalList();return;}
   if(tab==="backup"&&editingItemId)return; // don't wipe an in-progress Quick pick item edit
   if(isTyping()){ // e.g. in a search box: refresh just the list under it
     if(tab==="sales")renderSalesList();else if(tab==="owed")renderPeopleList();

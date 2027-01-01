@@ -8,7 +8,7 @@ const read = f => fs.readFileSync(new URL("./fixtures/" + f, import.meta.url), "
 const old = JSON.parse(read("book-1.9.2.json")), NUMBERS = read("numbers.js")
 // The same book without the half-typed sale
 const { ledger_draft_v1: draft, ...book } = old.store
-const store = { ...book, ledger_recap_enabled_v1: "0", ledger_seen_version_v1: "1.13.2" }
+const store = { ...book, ledger_recap_enabled_v1: "0", ledger_seen_version_v1: "1.14.0" }
 const item = name => `[data-preset="${JSON.parse(book["ledger.v2"]).items.find(i => i.name === name).id}"]`
 const last = (p, n = 1) => p.ev(`db.sales.slice(0,${n}).map(s=>[s.name,s.qty,s.rev,s.pay])`)
 
@@ -288,9 +288,113 @@ describe("rush hour", { concurrency: 4 }, () => {
     await p.ev(`db.sales=[];db.bulk=[];const set=(n,q)=>{const i=itemByName(n);setStock(i,q);i.low=3};db.items.forEach(i=>{delete i.st});
       set("Rib plate",2);set("Chips",0);set("Lemonade",50);
       db.sales.push(normSale({id:"r1",date:new Date(Date.now()-864e5).toISOString(),at:new Date(Date.now()-864e5).toISOString(),name:"Rib plate",qty:4,cost:8,price:18,pay:"cash"}));tab="balance";render()`)
-    await p.tap("#restock-list")
+    await p.tap("[data-bview=stock]"); await p.tap("#restock-list")
     const list = (await p.ev(`document.querySelector("#msg-box").value`)).split("\n").slice(2)
     assert.deepEqual(list, ["- Chips: out", "- Rib plate: 2 left (sold 4 in the last 7 days)"])
+  }))
+
+  test("checkout flags missing costs, accepts explicit zero, and asks for a split customer's name only when needed", () => phone({ store }, async p => {
+    await p.tap("#add-line")
+    await p.type("#i-name", "Cake"); await p.type("#i-price", "8")
+    assert.equal(await p.text("#o-prof"), "Cost missing")
+    await p.type("#i-cost", "0")
+    assert.equal(await p.text("#o-prof"), "$8.00 profit")
+    assert.equal(await p.box("#i-cust"), null)
+    await p.tap("[data-pay=split]"); await p.type("#i-sc", "5")
+    assert.ok(await p.box("#i-cust"))
+    await p.tap("#split-fill")
+    assert.equal(await p.box("#i-cust"), null)
+    await p.tap("#add-customer"); await p.type("#i-cust", "Amy")
+    await p.tap("[data-pay=cash]"); await p.tap("#go")
+    assert.equal(await p.ev("db.sales[0].cust"), "Amy")
+    assert.equal(await p.box("#i-cust"), null)
+  }))
+
+  test("blank costs stay flagged when editing and picking an item again after reload", () => phone({ store }, async p => {
+    await p.tap("#add-line"); await p.type("#i-name", "Cake"); await p.type("#i-price", "8")
+    await p.tap("#go")
+    assert.doesNotMatch(await p.text("#undoMsg"), /profit/)
+    await p.open()
+    await p.ev("startEdit(saleKey(db.sales[0]))")
+    assert.equal(await p.text("#o-prof"), "Cost missing")
+    await p.tap("#cancel-edit"); await p.tap("nav [data-t=new]")
+    const id = await p.ev(`itemByName("Cake").id`)
+    await p.tap(`[data-preset="${id}"]`)
+    assert.equal(await p.text("#o-prof"), "Cost missing")
+  }))
+
+  test("active date and category stay readable when closed, and Clear all also resets search and payment", () => phone({ store }, async p => {
+    await p.tap("nav [data-t=sales]"); await p.tap("#sales-filters-toggle")
+    await p.tap("[data-sdfilter=week]"); await p.tap('[data-scfilter="0"]')
+    await p.tap("#sales-filters-toggle")
+    assert.match(await p.text("#sales-clear-date"), /Last 7 days/)
+    assert.ok((await p.text("#sales-clear-category")).includes(await p.ev("balLabelsArr[0]")))
+    await p.tap("#sales-clear-date")
+    assert.deepEqual(await p.ev("[salesDateFilter,salesCatFilter]"), ["all","0"])
+    await p.tap("[data-sfilter=debt]"); await p.type("#sales-search", "no matches")
+    await p.tap("#sales-clear-all")
+    assert.deepEqual(await p.ev("[salesDateFilter,salesPeriodFilter,salesCatFilter,salesPayFilter,salesSearchQ]"), ["all",null,"all","all",""])
+    assert.equal(await p.box("#sales-clear-all"), null)
+    assert.ok(await p.box("[data-srow]"))
+  }))
+
+  test("Balance separates views, preserves history editing, and previews both Reup outcomes", () => phone({ store }, async p => {
+    await p.tap("nav [data-t=balance]")
+    assert.equal(await p.box("#bal-search"), null)
+    await p.tap("[data-bview=history]"); await p.tap("#cash-log-toggle")
+    assert.ok(await p.box("#bal-search"))
+    await p.tap(".entry-header"); await p.tap("[data-baledit]")
+    assert.ok(await p.box("#bal-form"))
+    await p.tap("#bal-cancelEdit"); await p.tap("[data-bview=money]")
+    await p.tap("[data-reup=c]")
+    const preview = [await p.text("#reup-profit"),await p.text("#reup-drawer")]
+    await p.tap("#reup-move")
+    assert.equal(await p.text("#reup-profit"), await p.ev("money(balProfit())"))
+    assert.notEqual(await p.text("#reup-drawer"), preview[1])
+    await p.tap("#reup-move"); await p.tap("#reup-go")
+    assert.deepEqual(await p.ev("[money(balProfit()),money(totalOf(balDisplay()))]"), preview)
+  }))
+
+  test("desktop backups need confirmation; errors, dismissal and stale exports never clear reminders", () => phone({ store,
+    init:`HTMLAnchorElement.prototype.click=function(){};const mm=window.matchMedia.bind(window);window.matchMedia=q=>q.includes("pointer: coarse")?{matches:false}:mm(q)`
+  }, async p => {
+    await p.ev(`setChanges(13);localStorage.removeItem(BACKUP_AT_KEY);tab="backup";render()`)
+    await p.tap("#bk-full")
+    assert.equal(await p.text("#sheet-title"), "Download started")
+    await p.tap("#sheet-body .sheet-close")
+    assert.deepEqual(await p.ev("[getBackupAt(),getChanges()]"), [null,13])
+    await p.tap("#bk-full"); await p.ev("setChanges(14)"); await p.tap("#dl-ok")
+    assert.deepEqual(await p.ev("[getBackupAt(),getChanges()]"), [null,14])
+    await p.tap("#bk-full"); await p.tap("#dl-ok")
+    assert.deepEqual(await p.ev("[!!getBackupAt(),getChanges()]"), [true,0])
+    await p.ev(`setChanges(2);render();HTMLAnchorElement.prototype.click=()=>{throw Error("blocked")}`)
+    assert.match(await p.text(".last-backup"), /2 changes/)
+    await p.tap("#bk-full")
+    assert.equal(await p.text("#sheet-title"), "Download failed")
+    assert.equal(await p.box("#dl-ok"), null)
+    assert.equal(await p.ev("getChanges()"), 2)
+  }))
+
+  test("a shared backup still needs confirmation and a cancelled share leaves the reminder alone", () => phone({ store,
+    init:`Object.defineProperty(navigator,"standalone",{value:true});navigator.canShare=()=>true;navigator.share=async()=>{}`
+  }, async p => {
+    await p.ev(`setChanges(11);tab="backup";render()`)
+    await p.tap("#bk-full")
+    assert.equal(await p.text("#sheet-title"), "Backup shared")
+    assert.equal(await p.ev("getChanges()"), 11)
+    await p.tap("#sheet-body .sheet-close")
+    await p.ev(`navigator.share=async()=>{throw new DOMException("Cancelled","AbortError")}`)
+    await p.tap("#bk-full")
+    assert.equal(await p.box("#dl-ok"), null)
+    assert.equal(await p.ev("getChanges()"), 11)
+  }))
+
+  test("upgrading shows the new release notes only once", () => phone({ store:{...store,ledger_seen_version_v1:"1.13.2"} }, async p => {
+    await p.until(`document.querySelector("#sheet-title")?.textContent==="New in Ledger 1.14.0"`)
+    assert.match(await p.text("#sheet-body"), /Three views in Balance/)
+    await p.tap("#sheet-body .sheet-close")
+    await p.ev("maybeWhatsNew()")
+    assert.equal(await p.box("#sheet-title"), null)
   }))
 
   test("prices fit their boxes when one of several items is open", () => phone({ store }, async p => {

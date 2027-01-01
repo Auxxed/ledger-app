@@ -4,7 +4,7 @@ A sales book for the hour you're actually selling. A booth, a pop-up, a food sta
 
 No account and no subscription. After one visit it opens with no connection. The book stays in the browser on that device.
 
-**Try it:** [auxxed.github.io/ledger-app](https://auxxed.github.io/ledger-app/) (Ledger 1.13.2)
+**Try it:** [auxxed.github.io/ledger-app](https://auxxed.github.io/ledger-app/) (Ledger 1.14.0)
 
 On a fresh open, tap **See it with sample data**. That fills the app with a made-up stand so you can click around. Your own numbers are not touched, and nothing you do in the demo is saved.
 
@@ -32,12 +32,13 @@ The Quick pick picture shows an order for a rib plate, a lemonade, and chips, pa
 ## What you can do
 
 - **Quick pick.** The items you sell sit at the top of New sale as buttons. Tap one to add it, tap again for another, and record the sale as cash, E-Pay, unpaid, or a split. Every new sale starts on Cash.
-- **Price per item.** Each item in the sale has its own price box. Change it for this customer and your Quick pick price stays as it was.
+- **Price per item.** Each item in the sale has its own price box. Change it for this customer and your Quick pick price stays as it was. Blank costs count as $0; New sale flags them before you record. Enter 0 for a genuinely free item.
+- **Payment and details.** Tap **+ Customer** for a paid sale. The name box opens automatically if anything is unpaid. Open **Details** for a discount, date or note.
 - **Change.** Tap what they handed you, and the change to give back stays on screen in large numbers after you record the sale.
-- **Sales.** Every sale, grouped by day. Search, and filter by how it was paid, the date, or the category.
+- **Sales.** Every sale, grouped by day. Search, and filter by how it was paid, the date, or the category. Tap an active date or category to remove it, or **Clear all** to reset the search and filters.
 - **People.** Customers by name, unpaid tabs first and then sorted by frequent buyers, recently active, or most profitable, what they still owe, partial payments, and a short note. **Receipt** puts everything someone still owes into one photo you can send them.
 - **Totals.** Week, month, or year. Cash and E-Pay stay separate. Category totals, expenses, and what's left over after them. Tap a top item or customer to see more.
-- **Balance.** Physical cash split by category, profit on its own, and an E-Pay wallet. Move cash between stacks, Reup a stack back to $0, or take profit out.
+- **Balance.** **Money** shows physical cash by category, profit and the E-Pay wallet. Preview how Reup changes your drawer before confirming. **Stock** tracks quantities and restocking. **History** has today's cash log and daily balances.
 - **Close shift.** Count the whole drawer as one total, or each category's cash on its own, against what Ledger expects.
 - **Stock.** Tell it how many you have. The count comes down as you sell, and a dot shows when you're low. The restock list writes out what to buy, ready to copy or send.
 - **Discounts.** Take off a dollar amount or a percentage. It's divided across the items in whole cents.
@@ -75,7 +76,7 @@ The book lives in one browser on one device. It does not sync. Clearing the site
 
 ## Backups and spreadsheets
 
-Open the gear icon. **Back up everything** writes one JSON file with your sales, Quick pick items, expenses, Balance, and category names. If the file doesn't show up, use **Copy backup as text** and paste it into a note or an email to yourself.
+Open the gear icon. **Back up everything** writes one JSON file with your sales, Quick pick items, expenses, Balance, and category names. Check Downloads, Files or the app you shared to, then tap **Confirm saved**. Starting or dismissing a download doesn't reset the reminder. Settings shows your last backup date and the number of changes since then. If the file doesn't show up, use **Copy instead** and paste the backup into a note or an email to yourself.
 
 Under **More backup options**:
 
