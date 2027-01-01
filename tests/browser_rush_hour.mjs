@@ -323,4 +323,101 @@ describe("rush hour", { concurrency: 4 }, () => {
       return [m.n,m.total,c.width*c.height<=16777216,q[0]]})()`)
     assert.deepEqual(r, [300, 10800, true, 255])
   }))
+
+  test("Move cash and By-category Shift Close preserve Reup profit on untouched categories", () => phone({ store }, async p => {
+    const foodBefore = await p.ev("balBreakdown(2)")
+    assert.ok(foodBefore.profit > 0, "fixture has tracked profit in Plates")
+    await p.tap("nav [data-t=balance]")
+    // Move $10 from Profit to Drinks (cat 0): Plates (cat 2) must keep its Reup breakdown intact
+    await p.tap("#bal-move-cash")
+    await p.ev(`document.querySelector("#mv-from").value="cash";document.querySelector("#mv-to").value="a"`)
+    await p.type("#mv-amt", "10"); await p.tap("#mv-go")
+    assert.deepEqual(await p.ev("balBreakdown(2)"), foodBefore, "Move cash preserves untouched category Reup profit")
+    // By-category Shift Close with mismatch ONLY in Drinks (cat 0): Plates (cat 2) must still keep its breakdown
+    await p.tap("#bal-shift-close"); await p.tap("[data-sc-mode=cat]")
+    const drinksExp = await p.ev("balDisplay().a")
+    await p.type("#sc-in-a", (drinksExp - 2).toFixed(2))
+    await p.tap("#sc-save")
+    assert.equal(await p.ev("balDisplay().a"), Number((drinksExp - 2).toFixed(2)))
+    assert.deepEqual(await p.ev("balBreakdown(2)"), foodBefore, "By-category Shift Close preserves untouched category Reup profit")
+  }))
+
+  test("cash expense clamping never mints fake Profit, and back-dated E-Pay hits the wallet", () => phone({ store }, async p => {
+    // 1. Clamping test: start with $10 Profit, add $50 cash expense -> $0, delete it -> back to $10 (never $50)
+    await p.ev(`balSetProfit(10);tab="totals";render()`)
+    await p.tap("#exp-add")
+    await p.type("#exp-amt", "50"); await p.type("#exp-what", "Ice"); await p.tap("#exp-save")
+    assert.equal(await p.ev("balProfit()"), 0)
+    await p.tap('[data-exp]')
+    await p.tap("#exp-del")
+    assert.equal(await p.ev("balProfit()"), 10, "deleting a clamped cash expense must restore only what was deducted")
+
+    // 2. Back-dated E-Pay sale & back-dated E-Pay expense update E-Pay wallet
+    const epBefore = await p.ev("epayWalletCurrent()")
+    const yday = await p.ev(`localISODate(new Date(Date.now()-86400000))`)
+    await p.tap("nav [data-t=new]")
+    await p.tap(item("Rib plate")); await p.tap("[data-pay=epay]")
+    await p.tap("#md-toggle"); await p.ev(`document.querySelector("#i-date").value=${JSON.stringify(yday)};readForm()`)
+    await p.tap("#go")
+    assert.equal(await p.ev("epayWalletCurrent()"), Number((epBefore + 18).toFixed(2)), "back-dated E-Pay sale counts in wallet")
+
+    await p.tap("nav [data-t=totals]"); await p.tap("#exp-add")
+    await p.type("#exp-amt", "5"); await p.type("#exp-what", "Bags")
+    await p.tap('[data-xpay="epay"]')
+    await p.ev(`document.querySelector("#exp-date").value=${JSON.stringify(yday)}`)
+    await p.tap("#exp-save")
+    assert.equal(await p.ev("epayWalletCurrent()"), Number((epBefore + 13).toFixed(2)), "back-dated E-Pay expense deducts from wallet")
+  }))
+
+  test("editing a Split sale lets you change split, lower price, or switch to Unpaid cleanly", () => phone({ store }, async p => {
+    await p.tap("#add-line")
+    await p.type("#i-name", "Bundle"); await p.type("#i-price", "50"); await p.type("#i-cost", "20")
+    await p.tap("[data-pay=split]"); await p.type("#i-sc", "20"); await p.tap("#split-fill")
+    await p.tap("#go")
+    const key = await p.ev("saleKey(db.sales[0])")
+    // Open Edit: must load as Split with $20 cash / $30 E-Pay
+    await p.ev(`startEdit(${JSON.stringify(key)})`)
+    assert.deepEqual(await p.ev(`[f.pay,f.split.cash,f.split.epay]`), ["split", "20", "30"])
+    // Lower price from $50 to $15 and adjust split to $10 cash / $5 E-Pay (previously blocked!)
+    await p.type("#i-price", "15"); await p.type("#i-sc", "10"); await p.tap("#split-fill")
+    await p.tap("#go")
+    assert.deepEqual(await p.ev(`(()=>{const s=saleLines(${JSON.stringify(key)})[0];return [s.rev,s.pay,s.sp,partSum(s,"cash")]})()`), [15, "epay", 1, 10])
+    // Switch that split sale to Unpaid: old cash pp/sp must be cleared completely
+    await p.ev(`startEdit(${JSON.stringify(key)})`)
+    await p.tap("[data-pay=debt]"); await p.type("#i-cust", "Sam"); await p.tap("#go")
+    assert.deepEqual(await p.ev(`(()=>{const s=saleLines(${JSON.stringify(key)})[0];return [s.pay,s.paid,!!s.sp,partSum(s),owedOf(s)]})()`), ["debt", false, false, 0, 15])
+  }))
+
+  test("Enter in Sell price doesn't record prematurely, and editing preserves saved drafts & warns on dirty leave", () => phone({ store }, async p => {
+    const n = await p.ev("db.sales.length")
+    await p.tap("#add-line")
+    await p.type("#i-name", "Lemonade"); await p.type("#i-price", "4")
+    await p.ev(`document.querySelector("#i-price").dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true,cancelable:true}))`)
+    assert.equal(await p.ev("db.sales.length"), n, "Enter in Sell price must not auto-record a Cash sale")
+    // Now start editing an existing sale while this draft is in localStorage
+    const key = await p.ev("saleKey(db.sales[0])")
+    await p.ev(`startEdit(${JSON.stringify(key)})`)
+    await p.type("#i-note", "edited note")
+    // Tapping another nav tab while dirty must open confirmation sheet instead of silently discarding
+    await p.tap("nav [data-t=sales]")
+    assert.ok(await p.box("#disc-edit-go"), "dirty edit prompts before discarding")
+    await p.tap("#disc-edit-go")
+    assert.equal(await p.ev("tab"), "sales")
+    // Our earlier draft ("Lemonade") must still be restored on New sale
+    await p.tap("nav [data-t=new]")
+    assert.equal(await p.ev("f.items[0].name"), "Lemonade", "exiting edit mode preserves saved draft")
+  }))
+
+  test("corrupt localStorage is quarantined instead of wiped, and Forgot PIN can reset the lock", () => phone({
+    store: { ...store, invlog_v1: "{not valid json" },
+  }, async p => {
+    assert.equal(await p.ev(`localStorage.getItem("invlog_v1")`), "{not valid json", "corrupt Balance key is not overwritten with []")
+    assert.equal(await p.ev(`localStorage.getItem("invlog_v1_corrupt")`), "{not valid json", "corrupt Balance key is quarantined")
+    // Set a PIN, lock, then use Forgot PIN? 2-tap reset to unlock
+    await p.ev(`localStorage.setItem("ledger_pin_v1","123456");lockApp()`)
+    assert.ok(await p.box("#pin-forgot"), "Forgot PIN button is available on lock screen")
+    await p.tap("#pin-forgot"); await p.tap("#pin-wipe-go"); await p.tap("#pin-wipe-go")
+    assert.equal(await p.ev("appUnlocked"), true)
+    assert.equal(await p.ev("isPinSet()"), false)
+  }))
 })

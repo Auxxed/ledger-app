@@ -1391,6 +1391,13 @@ function saveFile(name,text,mime,done,isBackup){
       document.body.appendChild(a);a.click();document.body.removeChild(a);
       setTimeout(function(){URL.revokeObjectURL(url);},60000);
     }catch(e){}
+    // Desktop http/https downloads work reliably; only prompt on file://, standalone, or touch browsers
+    // where in-app viewers can silently drop downloads.
+    var coarse=!!(window.matchMedia&&window.matchMedia("(pointer: coarse)").matches);
+    if(!standalone&&!coarse&&location.protocol!=="file:"){
+      if(done)done();
+      return;
+    }
     confirmDownload(name,done,isBackup);
   }
 }
@@ -1525,12 +1532,26 @@ function startAct(){return db.items.length||db.bulk.some(function(b){return b.si
 function isFormBlank(){return f.items.length===1&&isBlankItem(f.items[0]);}
 // Clears the New sale form. It always goes back to Cash, so the next customer isn't saved with the
 // last one's payment method by mistake. The category stays put after recording a sale.
-function resetForm(keepCat){
+function resetForm(keepCat,keepDraft){
   var cat=keepCat&&f.items&&f.items.length?f.items[f.items.length-1].cat:firstVisibleCat();
   f.date="";f.cust="";f.note="";f.disc="";f.discPct=false;f.more=null;f.split={cash:"",epay:""};f.tend="";
   f.pay="cash";
   f.items=[blankItem(cat)];f.act=startAct();formSid++;
-  clearDraft();
+  if(!keepDraft)clearDraft();
+}
+var editInitSnap=null;
+function editFormSnap(){
+  return JSON.stringify({date:f.date,cust:f.cust,pay:f.pay,note:f.note,disc:f.disc,discPct:f.discPct,split:f.split,items:f.items});
+}
+function isEditDirty(){
+  if(!editing||editInitSnap===null)return false;
+  if(tab==="new")readForm();
+  return editFormSnap()!==editInitSnap;
+}
+function exitEditMode(){
+  editing=null;editInitSnap=null;
+  resetForm(false,true);
+  loadDraft();
 }
 function blankItem(cat){var c=parseCat(cat);return {id:null,name:"",qty:"1",cost:"",price:"",cat:c>=0?c:firstVisibleCat()};}
 function cur(){return f.items[f.act]||f.items[0];}
@@ -1570,19 +1591,36 @@ function normBal(e,i){
 /* ============================================================
    PERSISTENCE
    ============================================================ */
-function loadLedger(){try{var r=localStorage.getItem(LEDGER_KEY);if(r){var p=JSON.parse(r);
-  db.sales=(Array.isArray(p.sales)?p.sales:[]).map(normSale).filter(Boolean);
-  db.items=(Array.isArray(p.items)?p.items:[]).map(normItem).filter(Boolean);
-  db.exp=(Array.isArray(p.exp)?p.exp:[]).map(normExp).filter(Boolean);
-  db.people=normPeople(p.people);
-  db.bulk=normBulkList(p.bulk);
-  db.shrink=(Array.isArray(p.shrink)?p.shrink:[]).map(normShrink).filter(Boolean);}}catch(e){}}
+function quarantineCorrupt(key,raw){
+  if(!raw)return;
+  try{if(!localStorage.getItem(key+"_corrupt"))localStorage.setItem(key+"_corrupt",raw);}catch(e){}
+}
+function loadLedger(){
+  var r=null;
+  try{
+    r=localStorage.getItem(LEDGER_KEY);
+    if(r){
+      var p=JSON.parse(r);
+      db.sales=(Array.isArray(p.sales)?p.sales:[]).map(normSale).filter(Boolean);
+      db.items=(Array.isArray(p.items)?p.items:[]).map(normItem).filter(Boolean);
+      db.exp=(Array.isArray(p.exp)?p.exp:[]).map(normExp).filter(Boolean);
+      db.people=normPeople(p.people);
+      db.bulk=normBulkList(p.bulk);
+      db.shrink=(Array.isArray(p.shrink)?p.shrink:[]).map(normShrink).filter(Boolean);
+    }
+  }catch(e){
+    quarantineCorrupt(LEDGER_KEY,r);
+    markSaved("ledger",false);
+  }
+}
 function saveLedger(){
-  balSync();
-  if(demo)return true; // demo mode never writes anything
+  if(demo){balSync();return true;} // demo mode never writes anything
   markChanged();
-  try{localStorage.setItem(LEDGER_KEY,JSON.stringify(db,storeReplacer));return markSaved("ledger",true);}
-  catch(e){return markSaved("ledger",false);}
+  var ok=false;
+  try{localStorage.setItem(LEDGER_KEY,JSON.stringify(db,storeReplacer));ok=markSaved("ledger",true);}
+  catch(e){ok=markSaved("ledger",false);}
+  if(ok)balSync();
+  return ok;
 }
 /* A save that fails (storage full or blocked) used to show only small red text in the header,
    while the sale still said "Recorded" and was gone after the next reload. Now a red bar stays
@@ -1609,15 +1647,24 @@ function updateSaveAlert(){
 }
 
 function loadBal(){
+  var raw=null;
   try{
-    var raw=localStorage.getItem(BAL_KEY);
+    raw=localStorage.getItem(BAL_KEY);
     // null = first visit (seed). "[]" = user cleared data.
     if(raw!==null){
       var parsed=JSON.parse(raw);
       balData=(Array.isArray(parsed)?parsed:[]).map(normBal).filter(Boolean);
       return balData;
     }
-  }catch(e){}
+  }catch(e){
+    // Never overwrite a non-null corrupted key with [] on boot.
+    if(raw!==null){
+      quarantineCorrupt(BAL_KEY,raw);
+      markSaved("bal",false);
+      balData=[];
+      return balData;
+    }
+  }
   var seeded=BAL_SEED.map(function(e,i){var c={};for(var k in e)c[k]=e[k];c.id='s'+i;return c;});
   balData=seeded;
   try{localStorage.setItem(BAL_KEY,JSON.stringify(balData));}catch(e){}
@@ -1785,15 +1832,15 @@ function epayWalletCurrent(){
   for(var idx=0;idx<db.sales.length;idx++){
     var s=db.sales[idx],pp=s.pp;
     if(pp&&pp.length){
-      for(var j=0;j<pp.length;j++){var p=pp[j];if(p.m==="epay"&&_parseTs(p.t)>from)add+=p.a;}
+      for(var j=0;j<pp.length;j++){var p=pp[j];if(p.m==="epay"&&_parseTs(p.bt||p.t)>from)add+=p.a;}
     }
     if(s.pay==="epay"&&s.paid){
-      if(_parseTs(s.paidAt||s.date)>from)add+=num(s.rev)-partSum(s);
+      if(_parseTs(s.paidAt||s.balAt||s.date)>from)add+=num(s.rev)-partSum(s);
     }
   }
   for(var k=0;k<db.exp.length;k++){
     var x=db.exp[k];
-    if(x.m==="epay"&&x.bal&&_parseTs(x.date)>from)add-=x.amt;
+    if(x.m==="epay"&&x.bal&&_parseTs(x.bt||x.date)>from)add-=x.amt;
   }
   return cents(Math.max(0,bn(balBase.epay.amt)+add));
 }
@@ -1921,18 +1968,22 @@ function vNew(){
   // First visit: a short hello so whoever's looking knows where to start.
   var welcome=(!editing&&!db.sales.length)?'<div class="card welcome">'+
     '<div class="welcome-title">Welcome to Ledger</div>'+
-    '<div class="tiny">Record your first sale below. Tap <b>?</b> at the top any time to see how everything works.</div>'+
-    (demo?'':'<button class="btn alt sm" id="welcome-demo" style="margin-top:12px">See it with sample data</button>')+'</div>':"";
+    '<div class="tiny">Record your first sale below, or set up your categories and Quick pick items first. Tap <b>?</b> at the top any time.</div>'+
+    '<div class="cust-acts" style="margin-top:12px">'+
+      '<button type="button" class="btn alt sm" id="welcome-cats">Rename categories</button>'+
+      (demo?'':'<button type="button" class="btn alt sm" id="welcome-demo">See it with sample data</button>')+
+    '</div></div>':"";
 
   var banner=editing?'<div class="card edit-banner">'+
     '<div class="row"><div><div class="t">Editing a sale</div>'+
     '<div class="tiny">Change anything, then tap Save changes.</div></div>'+
     '<button id="cancel-edit" class="mini-btn">Cancel</button></div></div>':"";
 
-  // Split (part cash, part E-Pay, the rest unpaid) is offered on a new sale only.
+  // Split (part cash, part E-Pay, the rest unpaid) works on new sales and when editing any sale without debt part-payments.
+  var canSplit=!editing||!f.items.some(function(x){return x.paid>0;});
   var pays=PAY.map(function(m){
     return '<button data-pay="'+m.k+'" class="'+(f.pay===m.k?"on":"")+'">'+m.l+"</button>";}).join("")+
-    (editing?"":'<button data-pay="split" class="'+(f.pay==="split"?"on":"")+'">Split</button>');
+    (canSplit?'<button data-pay="split" class="'+(f.pay==="split"?"on":"")+'">Split</button>':"");
   var tendBox="";
   if(f.pay==="cash"&&!editing){
     tendBox='<div class="tend-box" id="tend-box" style="'+(tot.rev>0?'':'display:none')+'">'+
@@ -1941,7 +1992,7 @@ function vNew(){
       '<div class="tend-row"><input id="i-tend" type="number" inputmode="decimal" step="0.01" min="0" value="'+esc(f.tend||"")+'" placeholder="Other amount, for the change (optional)" aria-label="Cash received"></div></div>';
   }
   var splitBox="";
-  if(f.pay==="split"&&!editing){
+  if(f.pay==="split"&&canSplit){
     splitBox='<div class="cols split-box">'+
       '<div class="f"><div class="lab">Cash</div>'+
         '<input id="i-sc" type="number" inputmode="decimal" step="0.01" min="0" value="'+esc(f.split.cash)+'" placeholder="0.00"></div>'+
@@ -1949,10 +2000,6 @@ function vNew(){
         '<button class="add-inline" id="split-fill">Fill the rest</button></div>'+
         '<input id="i-se" type="number" inputmode="decimal" step="0.01" min="0" value="'+esc(f.split.epay)+'" placeholder="0.00"></div>'+
       '</div><div class="hint-line" id="split-hint">'+splitHintHtml(tot)+'</div>';
-  }else if(editing){
-    var el=saleLines(editing),ec=cents(el.reduce(function(a,l){return a+partSum(l,"cash");},0));
-    if(el.length&&el[0].sp&&ec>0)
-      splitBox='<div class="hint-line">Split when it was sold: <b>'+money(ec)+'</b> of it was paid in cash.</div>';
   }
 
   var itemOpts=db.items.map(function(i){return '<option value="'+esc(i.name)+'">';}).join("");
@@ -2242,7 +2289,7 @@ function itemEditorHtml(x,i,multi,itemOpts){
   '</div>'+bkPick+
   '<div class="hint-line" id="stock-hint">'+stockHintHtml()+'</div>'+
   '<div class="price-mem" id="price-mem">'+priceMemHtml()+'</div>'+
-  '<div class="f"><div class="lab">Balance category</div><div class="chips wrap cat-row one-row">'+catChips+'</div>'+
+  '<div class="f"><div class="lab lab-row"><span>Balance category</span><button type="button" class="add-inline" id="edit-cats-inline">Rename</button></div><div class="chips wrap cat-row one-row">'+catChips+'</div>'+
     '<div class="hint-line" id="cat-hint">'+catHintText()+'</div></div>';
   if(x.paid>0)body+='<div class="hint-line">'+money(x.paid)+' has already been paid toward this item.</div>';
   if(!multi)return body;
@@ -2465,6 +2512,7 @@ function vLockScreen(){
       if(k==="ok")return '<button class="k-fn k-ok" data-key="ok" aria-label="Unlock">'+ICON.check+'</button>';
       return '<button data-key="'+k+'">'+k+'</button>';
     }).join("")+'</div>'+
+    '<button type="button" class="mini-btn" id="pin-forgot" style="margin-top:22px;opacity:.75">Forgot PIN?</button>'+
     '</div>';
 }
 function updateLockUI(){
@@ -2491,6 +2539,32 @@ function wireLockScreen(){
   updateLockUI();
   var pad=$("keypad");
   if(pad)pad.onclick=function(ev){var b=ev.target.closest("[data-key]");if(b&&!b.disabled)pinKey(b.dataset.key);};
+  var fg=$("pin-forgot");
+  if(fg)fg.onclick=function(){
+    var armed=false;
+    openSheet(sheetHead("Forgot your PIN?")+
+      '<p class="sheet-lead">A forgotten PIN can\'t be recovered. If you have a backup file, you can erase Ledger\'s data on this device, unlock the app, and restore your backup from Settings.</p>'+
+      '<div class="modal-actions"><button class="cancel" data-sheet-close>Cancel</button>'+
+      '<button class="save" id="pin-wipe-go" style="background:var(--negative)">Erase data &amp; unlock</button></div>',
+      function(){
+        var btn=$("pin-wipe-go");
+        btn.onclick=function(){
+          if(!armed){armed=true;btn.textContent="Tap again to erase everything";return;}
+          [LEDGER_KEY,BAL_KEY,BAL_LABELS_KEY,BAL_HIDDEN_KEY,BAL_BASE_KEY,BAL_EXPORT_KEY,LEDGER_EXPORT_KEY,
+            DRAFT_KEY,CHANGES_KEY,BACKUP_AT_KEY,PIN_KEY,PIN_SALT_KEY,PIN_LEN_KEY,PIN_WAIT_KEY,LOCK_AFTER_KEY].forEach(function(k){
+              try{localStorage.removeItem(k);}catch(e){}
+          });
+          db={sales:[],items:[],exp:[],people:{},bulk:[],shrink:[]};
+          balData=[];balLabelsArr=DEFAULT_LABELS.slice();balHiddenArr=normHidden([]);balBase=null;
+          balSetBase(null);
+          appUnlocked=true;pinFails=0;pinWaitUntil=0;pinEntry="";pinError=false;
+          clearInterval(pinWaitTimer);
+          resetForm();resetViewState();tab="backup";
+          closeSheet();render();
+          toast("Device data cleared — restore your backup in Settings",3500);
+        };
+      });
+  };
   startPinWaitTimer();
 }
 // One keypad press. Every check of the PIN counts as a try, so tries can't be had for free.
@@ -2666,7 +2740,7 @@ function record(){
   if(f.pay==="debt"&&!(fs.rev>0))return toast("There's nothing to owe on a $0 sale");
   // Split: part cash, part E-Pay now; anything left is unpaid. payKind = how the lines are saved.
   var sp=null,payKind=f.pay;
-  if(f.pay==="split"&&!editing){
+  if(f.pay==="split"){
     sp=formSplit(fs.rev);
     if(!(sp.c+sp.e>0))return toast("Enter what they paid in cash and by E-Pay");
     if(sp.rest<0)return toast("That's "+money(-sp.rest)+" more than the sale comes to");
@@ -2701,15 +2775,16 @@ function record(){
   if(editing){
     var old=saleLines(editing);
     if(!old.length){ // deleted meanwhile (e.g. in another tab)
-      editing=null;resetForm();tab="sales";render();
+      exitEditMode();tab="sales";render();
       return toast("That sale no longer exists");
     }
+    var wasSplit=old.some(isSplitPaid);
     var before=old.map(function(s){return {i:db.sales.indexOf(s),s:JSON.parse(JSON.stringify(s))};})
       .sort(function(a,b){return a.i-b.i;});
-    // An item someone has already paid part of can't be taken out of the sale.
+    // An item someone has already paid part of (on an unpaid tab) can't be taken out of the sale.
     var kept=nullMap();list.forEach(function(o){if(o.x.id)kept[o.x.id]=1;});
     for(var r=0;r<before.length;r++){
-      var pb=before[r].s,paidB=partSum(pb);
+      var pb=before[r].s,paidB=isSplitPaid(pb)?0:partSum(pb);
       if(paidB>0&&!kept[pb.id])return toast(money(paidB)+" has been paid toward "+pb.name+", so it can't be removed");
     }
     var at=before[0].i;
@@ -2722,21 +2797,41 @@ function record(){
       var s=JSON.parse(JSON.stringify(prev||base)); // an added item starts from the sale's shared details
       if(!prev){s.id=uid();delete s.pp;delete s.sp;s.at=nowISO;} // (but not the payments made toward another item)
       s.date=newDate;
-      if(base.pay!==f.pay){
-        if(base.pay==="debt"&&f.pay!=="debt"){s.wasDebt=true;s.paidAt=nowISO;} // paid off now
-        if(f.pay==="debt")delete s.paidAt;
-        if(f.pay==="cash")s.balAt=nowISO; // cash received now → counts in Balance from now
-        s.pay=f.pay;s.paid=f.pay!=="debt";
+      if(wasSplit||f.pay==="split"){
+        // Rebuilding split or switching away from split-at-sale clears old split parts cleanly.
+        delete s.pp;delete s.sp;
+        if(base.pay==="debt"&&payKind!=="debt"){s.wasDebt=true;s.paidAt=nowISO;}
+        if(payKind==="debt")delete s.paidAt;
+        if(payKind==="cash"||payKind==="epay")s.balAt=(prev&&prev.balAt)?prev.balAt:nowISO;
+        else delete s.balAt;
+        s.pay=payKind;s.paid=payKind!=="debt";
+      }else if(base.pay!==payKind){
+        if(base.pay==="debt"&&payKind!=="debt"){s.wasDebt=true;s.paidAt=nowISO;} // paid off now
+        if(payKind==="debt")delete s.paidAt;
+        if(payKind==="cash"||payKind==="epay")s.balAt=nowISO; // received now → counts in Balance/wallet from now
+        s.pay=payKind;s.paid=payKind!=="debt";
       }
       return fillLine(s,o,k,egrp);
     });
+    if(sp){
+      var eRevs=elines.map(function(s){return Math.max(0,s.rev);});
+      var eCs=splitCents(sp.c,eRevs);
+      var eEs=payKind==="debt"?splitCents(sp.e,eRevs.map(function(r,i){return r-eCs[i];})):null;
+      var origCashBt=old[0]&&old[0].pp&&old[0].pp[0]&&old[0].pp[0].bt;
+      elines.forEach(function(s,i){
+        var pp=[];
+        if(eCs[i]>0){var pc={a:eCs[i],m:"cash",t:newDate};if(origCashBt||pickedDate||!wasSplit)pc.bt=origCashBt||nowISO;pp.push(pc);}
+        if(eEs&&eEs[i]>0){var pe={a:eEs[i],m:"epay",t:newDate};if(pickedDate||!wasSplit)pe.bt=nowISO;pp.push(pe);}
+        if(pp.length)s.pp=pp;
+        if(payKind==="epay")s.sp=1;
+      });
+    }
     // Swap the old lines for the new ones, in the same spot.
     var oldIds=before.map(function(b){return b.s.id;});
     db.sales=db.sales.filter(function(s){return oldIds.indexOf(s.id)===-1;});
     db.sales.splice.apply(db.sales,[Math.min(at,db.sales.length),0].concat(elines));
     var key=saleKey(elines[0]),newIds=elines.map(function(s){return s.id;});
-    editing=null;
-    resetForm();
+    exitEditMode();
     saveLedger();tab="sales";render();
     revealSale(key);
     offerUndo("Sale updated"+balNote(elines),function(){
@@ -2751,7 +2846,7 @@ function record(){
   var grp=multi?uid():null;
   var lines=list.map(function(o,k){
     var s={id:uid(),date:saleDate.toISOString(),at:nowISO,pay:payKind,paid:payKind!=="debt",
-      balAt:payKind==="cash"?nowISO:undefined};
+      balAt:(payKind==="cash"||payKind==="epay")?nowISO:undefined};
     return fillLine(s,o,k,grp);
   });
   if(sp){
@@ -2764,7 +2859,7 @@ function record(){
     lines.forEach(function(s,i){
       var pp=[];
       if(cs[i]>0){var pc={a:cs[i],m:"cash",t:pt};if(pickedDate)pc.bt=nowISO;pp.push(pc);}
-      if(es&&es[i]>0)pp.push({a:es[i],m:"epay",t:pt});
+      if(es&&es[i]>0){var pe={a:es[i],m:"epay",t:pt};if(pickedDate)pe.bt=nowISO;pp.push(pe);}
       if(pp.length)s.pp=pp;
       if(payKind==="epay")s.sp=1; // paid in full, part cash and part E-Pay
     });
@@ -2858,19 +2953,30 @@ function byData(root,name,val){
 function startEdit(key){
   var lines=saleLines(key);
   if(!lines.length)return;
-  var s=lines[0];
+  var s=lines[0],wasSplit=lines.some(isSplitPaid);
   editing=key;
-  f.cust=s.cust||"";f.pay=s.pay;f.note=s.note||"";
+  f.cust=s.cust||"";f.note=s.note||"";
   f.date=localISODate(new Date(s.date));
-  // paid = part payments already made toward an item (it then can't be removed or cost less than that)
+  if(wasSplit){
+    var sc=cents(lines.reduce(function(a,l){return a+partSum(l,"cash");},0));
+    var totRev=cents(lines.reduce(function(a,l){return a+num(l.rev);},0));
+    var se=cents(Math.max(0,totRev-sc));
+    f.pay="split";
+    f.split={cash:sc>0?String(sc):"",epay:se>0?String(se):""};
+  }else{
+    f.pay=s.pay;
+    f.split={cash:"",epay:""};
+  }
+  // paid = debt part-payments already made toward an item (not initial split-at-sale cash)
   f.items=lines.map(function(l){
-    var x={id:l.id,name:l.name,qty:String(l.qty),cost:String(l.cost),price:String(l.price),cat:saleCat(l),paid:cents(partSum(l))};
+    var x={id:l.id,name:l.name,qty:String(l.qty),cost:String(l.cost),price:String(l.price),cat:saleCat(l),paid:wasSplit?0:cents(partSum(l))};
     if(l.bk&&l.w>0){x.bk=l.bk;x.w=l.w;}
     return x;});
   var off=cents(lines.reduce(function(a,l){return a+(l.off||0);},0));
   f.disc=off>0?String(off):"";f.discPct=false; // saved as dollars
   f.more=null; // opens on its own if the sale has a discount, a note or another day's date
   f.act=0;formSid++;
+  editInitSnap=editFormSnap();
   confirmDel=null;openSale=null;tab="new";render();
   window.scrollTo(0,0);
 }
@@ -4075,14 +4181,14 @@ function balChipsHtml(latest){
       reupBtnHtml(k,labels[i])+'</div>';
   }).join("")+
   '<div class="bal-row profit"><div class="bal-main">'+
-    '<div class="bal-name"><span class="cat-dot" style="background:'+PROFIT_COLOR+'"></span>Profit<span class="tiny">from Reups or set by you</span></div>'+
+    '<div class="bal-name"><span class="cat-dot" style="background:'+PROFIT_COLOR+'"></span>Profit<span class="tiny">moves here on Reup (cash only)</span></div>'+
     '<div class="bal-amt">'+bmoney(latest.cash)+'</div></div>'+
     reupBtnHtml("cash","Profit")+'</div>';
 }
-// "Inventory $x / Profit $y" next to the big total.
+// "Category cash $x / Profit $y" next to the big total.
 function balSplitHtml(latest){
   var inv=invOf(latest);
-  return '<div>Inventory<b>'+bmoney(inv)+'</b></div><div>Profit<b>'+bmoney(latest.cash)+'</b></div>';
+  return '<div>Category cash<b>'+bmoney(inv)+'</b></div><div>Profit<b>'+bmoney(latest.cash)+'</b></div>';
 }
 
 var balFormOpen=false; // the "Set amounts by hand" form is tucked away until it's needed
@@ -4395,11 +4501,14 @@ function openShiftCloseSheet(){
         if(r.bad)return toast("Check invalid amount");
         var snap=balSnapshot();
         if(r.mismatches.length&&adjCb&&adjCb.checked){
-          var todayEntry=balGetOrCreateEntry(localISODate());
-          keys.forEach(function(k){todayEntry[k]=r.out[k];});
-          todayEntry.cash=r.out.cash;
-          balSetBase(todayEntry);
-          saveBal();
+          if(!balBase)balSetBase(balLatestEntry());
+          var since=new Date().toISOString();
+          // Only the mismatched stacks start over; untouched stacks keep their Reup cost/profit breakdown.
+          r.mismatches.forEach(function(mm){
+            var k=mm.e.key;
+            balBase[k]=k==="cash"?{amt:r.out[k]}:{amt:r.out[k],since:since};
+          });
+          saveBalBase();balSync();
         }else{
           balSync();
         }
@@ -4457,18 +4566,23 @@ function openMoveCashSheet(){
       $("mv-go").onclick=function(){
         var fk=$("mv-from").value,tk=$("mv-to").value;
         if(fk===tk)return toast("Pick two different stacks");
+        var curLatest=balDisplay();
         var fs=getStack(fk),ts=getStack(tk);
+        var fromAmt=cents(bn(curLatest[fk])),toAmt=cents(bn(curLatest[tk]));
         var amt=cents(parseFloat($("mv-amt").value));
         if(!(amt>0))return toast("Enter an amount to move");
-        if(!fs||amt>fs.amt+0.004)return toast(fs.label+" only has "+bmoney(fs.amt));
+        if(!fs||amt>fromAmt+0.004)return toast(fs.label+" only has "+bmoney(fromAmt));
         var snap=balSnapshot();
-        var todayEntry=balGetOrCreateEntry(localISODate());
-        keys.forEach(function(k){todayEntry[k]=bn(latest[k]);});
-        todayEntry.cash=bn(latest.cash);
-        todayEntry[fk]=cents(Math.max(0,todayEntry[fk]-amt));
-        todayEntry[tk]=cents(todayEntry[tk]+amt);
-        balSetBase(todayEntry);
-        saveBal();
+        if(!balBase)balSetBase(balLatestEntry());
+        var nowISO=new Date().toISOString();
+        // Update only the two stacks involved, preserving untouched stacks (and keeping since when moving into a stack).
+        if(fk==="cash")balBase.cash={amt:cents(Math.max(0,fromAmt-amt))};
+        else if(balBase[fk]&&bn(balBase[fk].amt)>=amt-0.004)balBase[fk]={amt:cents(Math.max(0,bn(balBase[fk].amt)-amt)),since:balBase[fk].since};
+        else balBase[fk]={amt:cents(Math.max(0,fromAmt-amt)),since:nowISO};
+        if(tk==="cash")balBase.cash={amt:cents(toAmt+amt)};
+        else if(balBase[tk])balBase[tk]={amt:cents(bn(balBase[tk].amt)+amt),since:balBase[tk].since};
+        else balBase[tk]={amt:cents(toAmt+amt),since:nowISO};
+        saveBalBase();balSync();
         var note=$("mv-note").value.trim();
         balNoteToday("Moved "+money(amt)+": "+fs.label+" → "+ts.label+(note?" ("+note+")":""));
         closeSheet();
@@ -4568,7 +4682,7 @@ function vBalance(){
       '<label for="bal-cash">Profit</label><input type="number" id="bal-cash" placeholder="'+ph("cash")+'" inputmode="decimal" min="0" value="'+esc(editingEntry?ef.cash:"")+'">'+
       '<label for="bal-notes">Notes</label><textarea id="bal-notes" placeholder="Optional">'+esc(editingEntry?ef.n:"")+'</textarea>'+
       '<div class="totals">'+
-        '<div>Inventory <span id="bal-inv">$0</span></div>'+
+        '<div>Category cash <span id="bal-inv">$0</span></div>'+
         '<div>Profit <span id="bal-cashDisp">$0</span></div>'+
         '<div>Total <span id="bal-total">$0</span></div>'+
       '</div>'+
@@ -4615,7 +4729,7 @@ function renderBalList(){
     return '<div class="entry" data-id="'+esc(e.id)+'">'+
       '<div class="entry-header"><span class="entry-date">'+esc(prettyDay(e.d))+'</span>'+
       '<span class="entry-capital">'+bmoney(total)+'</span></div>'+
-      '<div class="entry-breakdown"><span>Inventory '+bmoney(inv)+'</span><span>·</span><span>Profit '+bmoney(cash)+'</span></div>'+
+      '<div class="entry-breakdown"><span>Category cash '+bmoney(inv)+'</span><span>·</span><span>Profit '+bmoney(cash)+'</span></div>'+
       '<div class="entry-details">'+
       '<div class="entry-row">'+parts+'</div>'+
       (e.n?'<div class="entry-notes">'+esc(e.n)+'</div>':"")+
@@ -4728,6 +4842,11 @@ function wireBalance(){
     openTextSheet("Restock list","Everything that's out or running low. Change anything you like, then copy or send it.",restockText);});
   var trackBtn=$("stock-track");
   if(trackBtn)trackBtn.onclick=openTrackSheet;
+  var addItemFromStock=$("stock-add-item");
+  if(addItemFromStock)addItemFromStock.onclick=function(){
+    editingItemId="__new__";tab="backup";render();
+    var nm=$("item-edit-name");if(nm){nm.scrollIntoView({block:"center"});nm.focus();}
+  };
   var bulkBtn=$("bulk-add");
   if(bulkBtn)bulkBtn.onclick=function(){openBulkSetup(null);};
   var shLogBtn=$("shrink-log-btn");
@@ -4926,8 +5045,9 @@ function vBackup(){
      '</div>'
     :'<div class="sec">App lock</div>'+
      '<div class="card"><div class="set-title">Lock with a PIN</div>'+
-     '<div class="set-desc">Keeps your numbers private if someone else picks up your phone, or if this page is hosted somewhere public. '+
-     'There\'s no way around a forgotten PIN, so keep a backup you can restore from.</div>'+
+     '<div class="set-desc">Locks the screen if someone picks up your phone. Note: data stays unencrypted in this browser\'s storage; use a password-protected backup for encrypted files.'+
+     (canEncrypt()?'':' (Strong PIN hashing needs HTTPS; this address uses a basic local check.)')+
+     ' There\'s no way to recover a forgotten PIN, so keep a backup.</div>'+
      (pinSetupStep>0?pinSetupFormHtml():'<button class="btn alt w" id="pin-setup-start">Set a PIN</button>')+
      '</div>';
 
@@ -5114,20 +5234,28 @@ function applyBackup(p){
   var n=countSales(db.sales);
   if(full){
     balData=p.balance.map(normBal).filter(Boolean);
-    saveBal();
     var nb=normBase(p.balanceBase);
     if(nb){
       balBase=nb;
       // A backup from before 1.4 keeps Profit in its newest balance entry.
       if(!balBase.cash){var le=balLatestEntry();balBase.cash={amt:le?bn(le.cash):0};}
       if(!balBase.epay)balBase.epay={amt:0,since:new Date().toISOString()};
-      saveBalBase();
     }else balSetBase(balLatestEntry());
+  }
+  // Write the largest key (ledger.v2) first; if storage is full, roll back so Balance & Sales never split.
+  if(!saveLedger()){
+    var prev=JSON.parse(was.all);
+    balLabelsArr=prev.labels;balHiddenArr=normHidden(prev.hidden||[]);
+    db=prev.db;balData=prev.bal;balBase=prev.base;
+    saveBalLabels(balLabelsArr);saveBalHidden(balHiddenArr);saveBalBase();saveBal();
+    return toast("Not enough storage space to restore this backup",3500);
+  }
+  if(full){
+    saveBal();saveBalBase();
     setBalExportCount(balData.length);
   }
   setLedgerExportCount(db.sales.length);
   pendingRestore=null;openCust=null;totAnchor=null;confirmDel=null;openSale=null;
-  saveLedger();
   setChanges(0); // what's here now is exactly what's in the backup
   render();
   offerUndo("Restored "+n+(n===1?" sale":" sales")+(full?" and "+balData.length+(balData.length===1?" balance entry":" balance entries"):""),function(){
@@ -5384,7 +5512,7 @@ var booting=true;         // true while the app starts up (start-up saves aren't
 var demo=false;           // demo mode: sample data on screen, nothing is saved
 var demoReal=null;        // your real data, parked while the demo is on
 
-// An expense: {id, date, amt, what, m: "cash"/"epay", bal?: true if deducted from Profit}
+// An expense: {id, date, amt, what, m: "cash"/"epay", bal?: true if deducted from Profit/E-Pay, balAmt?: actual cash deducted, bt?: wallet timestamp}
 function normExp(x){
   if(!x||typeof x!=="object")return null;
   var a=cents(x.amt);
@@ -5392,6 +5520,9 @@ function normExp(x){
   var o={id:String(x.id||uid()),date:isNaN(new Date(x.date).getTime())?new Date().toISOString():String(x.date),
     amt:a,what:String(x.what==null?"":x.what),m:x.m==="epay"?"epay":"cash"};
   if(x.bal)o.bal=true;
+  var ba=_optNum(x.balAmt);
+  if(o.bal&&ba!==null&&ba>=0)o.balAmt=cents(ba);
+  if(x.bt&&!isNaN(new Date(x.bt).getTime()))o.bt=String(x.bt);
   return o;
 }
 // Stock loss / shrinkage / comp adjustment: {id, date, name, qty, unit, cost, reason, note}
@@ -5614,7 +5745,9 @@ function stockCardHtml(){
     '<button class="add-line" id="bulk-add" style="margin-top:10px">'+ICON.plus+
       '<span>Add bulk stock'+(bulk.length?"":" (by weight)")+'</span></button>'+
     (untracked?'<button class="add-line" id="stock-track" style="margin-top:8px">'+ICON.plus+
-      '<span>Track '+(tracked.length?"another item":"an item")+'</span></button>':'')+
+      '<span>Track '+(tracked.length?"another item":"an item")+'</span></button>'
+      :(!db.items.length?'<button class="add-line" id="stock-add-item" style="margin-top:8px">'+ICON.plus+
+      '<span>Add a Quick pick item to track</span></button>':''))+
     shrinkLine+
     '</div>';
 }
@@ -5640,26 +5773,28 @@ function openShrinkSheet(kind,id){
         $("sh-reasons").querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x===btn);});
       };
       $("sh-go").onclick=function(){
+        var liveTarget=isBulk?bulkById(id):itemById(id);
+        if(!liveTarget||(!isBulk&&!liveTarget.st)){closeSheet();return toast("That item was changed in another tab");}
+        var liveLeft=isBulk?bulkLeft(liveTarget):stockLeft(liveTarget);
         var qty=0,unit="ea",costLoss=0;
         if(isBulk){
           var g=amtUnitGrams("sh-amt");
           if(g===null||isNaN(g)||!(g>0))return toast("Enter how much to deduct");
-          qty=g;unit="g";costLoss=cents(g*bulkCpg(b));
+          qty=g;unit="g";costLoss=cents(g*bulkCpg(liveTarget));
         }else{
           qty=parseFloat($("sh-qty").value);
           if(!isFinite(qty)||!(qty>0))return toast("Enter how many to deduct");
-          costLoss=cents(qty*num(it.cost));
+          costLoss=cents(qty*num(liveTarget.cost));
         }
-        var target=isBulk?b:it;
-        var stBefore=JSON.parse(JSON.stringify(target.st));
-        if(isBulk)setBulk(b,Math.max(0,left-qty));
-        else setStock(it,Math.max(0,left-qty));
+        var stBefore=JSON.parse(JSON.stringify(liveTarget.st));
+        if(isBulk)setBulk(liveTarget,Math.max(0,liveLeft-qty));
+        else setStock(liveTarget,Math.max(0,liveLeft-qty));
         var rec={id:uid(),date:new Date().toISOString(),name:name,qty:qty,unit:unit,cost:costLoss,reason:picked,note:$("sh-note").value.trim()};
         if(!db.shrink)db.shrink=[];
         db.shrink.unshift(rec);
         closeSheet();saveLedger();render();
         offerUndo("Logged "+picked+": "+name+" ("+money(costLoss)+" cost)",function(){
-          target.st=stBefore;db.shrink=db.shrink.filter(function(x){return x!==rec;});saveLedger();
+          liveTarget.st=stBefore;db.shrink=db.shrink.filter(function(x){return x!==rec;});saveLedger();
         });
       };
     });
@@ -5722,25 +5857,30 @@ function openRestockSheet(id){
     '<button type="button" class="btn alt sm w" id="rs-shrink" style="margin-top:10px">Log loss / comp / damage</button>'+
     '<div class="modal-actions"><button class="cancel del" id="rs-stop">Stop tracking</button><button class="save" id="rs-go">Save</button></div>',
     function(){
-      var before={st:JSON.parse(JSON.stringify(it.st)),cost:it.cost,low:it.low};
-      var back=function(){it.st=before.st;it.cost=before.cost;if(before.low!=null)it.low=before.low;saveLedger();};
       $("rs-shrink").onclick=function(){openShrinkSheet("item",id);};
       $("rs-stop").onclick=function(){
-        delete it.st;closeSheet();saveLedger();render();
-        offerUndo("Stopped tracking "+it.name,back);
+        var live=itemById(id);
+        if(!live||!live.st){closeSheet();return toast("That item was changed in another tab");}
+        var before={st:JSON.parse(JSON.stringify(live.st)),cost:live.cost,low:live.low};
+        delete live.st;closeSheet();saveLedger();render();
+        offerUndo("Stopped tracking "+live.name,function(){live.st=before.st;live.cost=before.cost;if(before.low!=null)live.low=before.low;saveLedger();});
       };
       $("rs-go").onclick=function(){
+        var live=itemById(id);
+        if(!live||!live.st){closeSheet();return toast("That item was changed in another tab");}
+        var liveLeft=stockLeft(live);
         var add=parseFloat($("rs-add").value),setTo=parseFloat($("rs-set").value),cost=parseFloat($("rs-cost").value);
         var hasSet=$("rs-set").value.trim()!=="";
         if(hasSet&&(!isFinite(setTo)||setTo<0))return toast("The count can't be negative");
         if(!hasSet&&$("rs-add").value.trim()!==""&&(!isFinite(add)||add<0))return toast("Enter how many you added");
         if(!isFinite(cost)||cost<0)return toast("Your cost can't be negative");
-        var n=hasSet?setTo:Math.max(0,left)+(isFinite(add)?add:0);
-        var same=Math.abs(n-left)<0.005&&Math.abs(cost-num(it.cost))<0.005;
+        var n=hasSet?setTo:Math.max(0,liveLeft)+(isFinite(add)?add:0);
+        var same=Math.abs(n-liveLeft)<0.005&&Math.abs(cost-num(live.cost))<0.005;
         if(same){closeSheet();return;}
-        setStock(it,n);it.cost=cost;
+        var before={st:JSON.parse(JSON.stringify(live.st)),cost:live.cost,low:live.low};
+        setStock(live,n);live.cost=cost;
         closeSheet();saveLedger();render();
-        offerUndo(it.name+": "+fmtQty(n)+" in stock",back);
+        offerUndo(live.name+": "+fmtQty(n)+" in stock",function(){live.st=before.st;live.cost=before.cost;if(before.low!=null)live.low=before.low;saveLedger();});
       };
     });
 }
@@ -5943,7 +6083,7 @@ function openBulkSetup(id,st){
       '<select id="bz-nu" aria-label="Unit">'+["g","oz","lb"].map(function(k){
         return '<option value="'+k+'"'+(k===lu?" selected":"")+'>'+k+'</option>';}).join("")+'</select>'+
       '<button class="mini-btn" id="bz-add">Add size</button></div>'+
-    '<div class="hint-line">Your cost per '+st.u+' fills in <b>Your cost</b> on each sale, by weight. Ledger counts 28 g to the oz and 16 oz to the lb.</div>'+
+    '<div class="hint-line">Your cost per '+st.u+' fills in <b>Your cost</b> on each sale, by weight. Uses 28 g per oz (448 g per lb); for exact kitchen weight, enter sizes in grams.</div>'+
     '<div class="modal-actions">'+(b?'<button class="cancel del" id="bk-rm">Stop tracking</button>':'<button class="cancel" data-sheet-close>Cancel</button>')+
       '<button class="save" id="bk-go">'+(b?"Save":"Start tracking")+'</button></div>',
     function(){
@@ -5987,13 +6127,17 @@ function openBulkSetup(id,st){
         redraw();
       };
       if(b)$("bk-rm").onclick=function(){
-        var i=db.bulk.indexOf(b);
+        var live=bulkById(id);
+        if(!live){closeSheet();return toast("That supply was changed in another tab");}
+        var i=db.bulk.indexOf(live);
         if(i===-1)return closeSheet();
         db.bulk.splice(i,1);closeSheet();saveLedger();render();
-        offerUndo("Stopped tracking "+bulkName(b),function(){db.bulk.splice(Math.min(i,db.bulk.length),0,b);saveLedger();});
+        offerUndo("Stopped tracking "+bulkName(live),function(){db.bulk.splice(Math.min(i,db.bulk.length),0,live);saveLedger();});
       };
       $("bk-go").onclick=function(){
         read();
+        var live=id?bulkById(id):null;
+        if(id&&!live){closeSheet();return toast("That supply was changed in another tab");}
         var cost=st.cost.trim()===""?0:parseFloat(st.cost),lowN=st.low.trim()===""?null:parseFloat(st.low);
         if(!isFinite(cost)||cost<0)return toast("Your cost can't be negative");
         if(lowN!==null&&(!isFinite(lowN)||lowN<0))return toast("Warn me at can't be negative");
@@ -6001,21 +6145,21 @@ function openBulkSetup(id,st){
         var badP=st.sizes.filter(function(z){return z.p.trim()!==""&&!(parseFloat(z.p)>=0);})[0];
         if(badP)return toast("Check the price for "+badP.l);
         var onG=0;
-        if(!b){
+        if(!live){
           onG=amtUnitGrams("bk-on");
           if(onG===null)return toast("How much do you have right now?");
           if(isNaN(onG))return toast("On hand can't be negative");
         }
         // Two supplies can't go by the same name: their sizes would be called the same thing on a sale.
         var shown=st.name||balLabelsArr[st.cat];
-        if(db.bulk.some(function(o){return o!==b&&itemKey(bulkName(o))===itemKey(shown);}))
+        if(db.bulk.some(function(o){return o!==live&&itemKey(bulkName(o))===itemKey(shown);}))
           return toast(st.name?"There's already bulk stock called "+shown:"There's already bulk stock for "+shown+". Give this one a name.",3200);
         var sizes=st.sizes.map(function(z){var o={l:z.l,g:z.g},p=parseFloat(z.p);if(p>0)o.p=cents(p);return o;});
         var low=lowN!==null?cents(lowN*UG[lowUnit(st.u)]):null;
-        var before=b?JSON.stringify(b):null,nb=b;
-        if(b){
-          b.name=st.name;b.cat=st.cat;b.u=st.u;b.cost=cents(cost);b.sizes=sizes;
-          if(low!==null)b.low=low;else delete b.low;
+        var before=live?JSON.stringify(live):null,nb=live;
+        if(live){
+          live.name=st.name;live.cat=st.cat;live.u=st.u;live.cost=cents(cost);live.sizes=sizes;
+          if(low!==null)live.low=low;else delete live.low;
         }else{
           nb=normBulk({id:uid(),name:st.name,cat:st.cat,u:st.u,cost:cents(cost),sizes:sizes,low:low,
             st:{g:cents(onG),since:new Date().toISOString()}});
@@ -6048,18 +6192,21 @@ function openBulkRestock(id){
       $("br-setup").onclick=function(){openBulkSetup(id);};
       $("br-shrink").onclick=function(){openShrinkSheet("bulk",id);};
       $("br-go").onclick=function(){
+        var live=bulkById(id);
+        if(!live){closeSheet();return toast("That supply was changed in another tab");}
+        var liveLeft=bulkLeft(live);
         var add=amtUnitGrams("br-add"),setTo=amtUnitGrams("br-set"),cv=$("br-cost").value.trim(),cost=cv===""?0:parseFloat(cv);
         if(setTo!==null&&isNaN(setTo))return toast("The count can't be negative");
         if(add!==null&&isNaN(add))return toast("Enter how much you added");
         if(!isFinite(cost)||cost<0)return toast("Your cost can't be negative");
-        var g=setTo!==null?setTo:Math.max(0,left)+(add||0);
-        var sameG=Math.abs(g-left)<0.005,sameC=Math.abs(cost-num(b.cost))<0.005;
+        var g=setTo!==null?setTo:Math.max(0,liveLeft)+(add||0);
+        var sameG=Math.abs(g-liveLeft)<0.005,sameC=Math.abs(cost-num(live.cost))<0.005;
         if(sameG&&sameC){closeSheet();return;}
-        var before={st:JSON.parse(JSON.stringify(b.st)),cost:b.cost};
-        if(!sameG)setBulk(b,g);
-        b.cost=cents(cost);
+        var before={st:JSON.parse(JSON.stringify(live.st)),cost:live.cost};
+        if(!sameG)setBulk(live,g);
+        live.cost=cents(cost);
         closeSheet();saveLedger();render();
-        offerUndo(bulkName(b)+": "+(g<=0?"none":wMain(g,b))+" on hand",function(){b.st=before.st;b.cost=before.cost;saveLedger();});
+        offerUndo(bulkName(live)+": "+(g<=0?"none":wMain(g,live))+" on hand",function(){live.st=before.st;live.cost=before.cost;saveLedger();});
       };
     });
 }
@@ -6108,16 +6255,27 @@ function openExpenseSheet(id){
       $("exp-pay").onclick=function(ev){var b=ev.target.closest("[data-xpay]");if(b){m=b.dataset.xpay;paint();}};
       var rc=$("exp-recent");
       if(rc)rc.onclick=function(ev){var b=ev.target.closest("[data-what]");if(b)$("exp-what").value=b.dataset.what;};
+      var findLiveExp=function(){
+        if(!id)return null;
+        for(var j=0;j<db.exp.length;j++)if(db.exp[j].id===id)return db.exp[j];
+        return null;
+      };
       var del=$("exp-del");
       if(del)del.onclick=function(){
-        var at=db.exp.indexOf(x),snap=x.bal?balSnapshot():null;
+        var live=findLiveExp();
+        if(!live){closeSheet();return toast("That expense was changed in another tab");}
+        var at=db.exp.indexOf(live),snap=live.bal?balSnapshot():null;
+        var restoreCash=(live.bal&&live.m==="cash")?(live.balAmt!=null?bn(live.balAmt):live.amt):0;
+        var affectsEpay=!!(live.bal&&live.m==="epay"&&balBase&&balBase.epay&&_parseTs(live.bt||live.date)>_parseTs(balBase.epay.since));
         db.exp.splice(at,1);
-        if(x.bal&&x.m==="cash")balSetProfit(cents(balProfit()+x.amt));
+        if(restoreCash>0)balSetProfit(cents(balProfit()+restoreCash));
         closeSheet();saveLedger();render();
-        offerUndo(x.what+" · "+money(x.amt)+" deleted"+(x.bal?(x.m==="cash"?" · restored to Profit":" · restored to E-Pay"):""),function(){
-          db.exp.splice(Math.min(at,db.exp.length),0,x);if(snap)balRestore(snap);saveLedger();});
+        offerUndo(live.what+" · "+money(live.amt)+" deleted"+(restoreCash>0?" · restored to Profit":affectsEpay?" · restored to E-Pay":""),function(){
+          db.exp.splice(Math.min(at,db.exp.length),0,live);if(snap)balRestore(snap);saveLedger();});
       };
       $("exp-save").onclick=function(){
+        var live=id?findLiveExp():null;
+        if(id&&!live){closeSheet();return toast("That expense was changed in another tab");}
         var amt=cents(parseFloat($("exp-amt").value));
         if(!(amt>0))return toast("Enter how much you spent");
         var what=$("exp-what").value.trim();
@@ -6126,31 +6284,55 @@ function openExpenseSheet(id){
         if(!isValidYMD(dv))dv=today;
         if(dv>today)return toast("Date can't be in the future");
         var wantBal=!!($("exp-bal")&&$("exp-bal").checked);
+        var nowISO=new Date().toISOString();
         // Same day as before keeps its time; today is "now"; another day is saved at noon.
-        var date=(x&&localISODate(new Date(x.date))===dv)?x.date
-          :dv===today?new Date().toISOString():new Date(dv+"T12:00:00").toISOString();
+        var date=(live&&localISODate(new Date(live.date))===dv)?live.date
+          :dv===today?nowISO:new Date(dv+"T12:00:00").toISOString();
         var snap=balSnapshot();
-        if(x){
-          var old={amt:x.amt,what:x.what,m:x.m,date:x.date,bal:!!x.bal};
-          var oldCashDed=(old.bal&&old.m==="cash")?old.amt:0,newCashDed=(wantBal&&m==="cash")?amt:0,delta=cents(oldCashDed-newCashDed);
-          if(Math.abs(delta)>=0.005)balSetProfit(Math.max(0,cents(balProfit()+delta)));
-          x.amt=amt;x.what=what;x.m=m;x.date=date;if(wantBal)x.bal=true;else delete x.bal;
+        if(live){
+          var old={amt:live.amt,what:live.what,m:live.m,date:live.date,bal:!!live.bal,balAmt:live.balAmt,bt:live.bt};
+          var oldCashDed=(old.bal&&old.m==="cash")?(old.balAmt!=null?bn(old.balAmt):old.amt):0;
+          if(wantBal&&m==="cash"){
+            var avail=cents(balProfit()+oldCashDed);
+            var newCashDed=cents(Math.min(avail,amt));
+            balSetProfit(cents(Math.max(0,avail-newCashDed)));
+            live.balAmt=newCashDed;
+          }else{
+            if(oldCashDed>0)balSetProfit(cents(balProfit()+oldCashDed));
+            delete live.balAmt;
+          }
+          live.amt=amt;live.what=what;live.m=m;live.date=date;
+          if(wantBal){
+            live.bal=true;
+            if(m==="epay"&&(!old.bal||old.m!=="epay"||dv!==localISODate(new Date(old.date)))){
+              if(_parseTs(date)<=_parseTs(balBase&&balBase.epay&&balBase.epay.since))live.bt=nowISO;
+              else delete live.bt;
+            }
+          }else{delete live.bal;delete live.bt;}
           closeSheet();saveLedger();render();
           offerUndo("Expense updated",function(){
-            x.amt=old.amt;x.what=old.what;x.m=old.m;x.date=old.date;if(old.bal)x.bal=true;else delete x.bal;
+            live.amt=old.amt;live.what=old.what;live.m=old.m;live.date=old.date;
+            if(old.bal)live.bal=true;else delete live.bal;
+            if(old.balAmt!=null)live.balAmt=old.balAmt;else delete live.balAmt;
+            if(old.bt)live.bt=old.bt;else delete live.bt;
             balRestore(snap);saveLedger();});
         }else{
           var e={id:uid(),date:date,amt:amt,what:what,m:m};
+          var dedCash=0;
           if(wantBal){
             e.bal=true;
             if(m==="cash"){
-              balSetProfit(Math.max(0,cents(balProfit()-amt)));
-              balNoteToday("Expense: "+what+" (-"+money(amt)+")");
+              dedCash=cents(Math.min(balProfit(),amt));
+              e.balAmt=dedCash;
+              balSetProfit(cents(Math.max(0,balProfit()-dedCash)));
+              if(dedCash>0)balNoteToday("Expense: "+what+" (-"+money(dedCash)+")");
+            }else if(dv!==today||_parseTs(date)<=_parseTs(balBase&&balBase.epay&&balBase.epay.since)){
+              e.bt=nowISO;
             }
           }
           db.exp.unshift(e);
           closeSheet();saveLedger();render();
-          offerUndo(what+" · "+money(amt)+" added"+(wantBal?(m==="cash"?" · deducted from Profit":" · deducted from E-Pay"):""),function(){
+          offerUndo(what+" · "+money(amt)+" added"+(wantBal?(m==="cash"?(dedCash>0?" · deducted "+money(dedCash)+" from Profit":" · Profit was $0"):" · deducted from E-Pay"):""),function(){
             db.exp=db.exp.filter(function(y){return y!==e;});if(wantBal&&m==="cash")balRestore(snap);saveLedger();});
         }
       };
@@ -6374,7 +6556,9 @@ function showOwedReceipt(c,made,blob){
 function startSaleFor(k,repeat){
   var c=customers().by[k];
   if(!c)return;
-  editing=null;resetForm();
+  var hadDraft=!editing&&(!isFormBlank()||!!f.cust.trim()||!!f.note.trim());
+  var prevF=hadDraft?JSON.parse(JSON.stringify(f)):null;
+  editing=null;editInitSnap=null;resetForm();
   f.cust=c.name;
   if(repeat){
     var g=groupSales(c.rows)[0]; // rows are newest first
@@ -6387,8 +6571,15 @@ function startSaleFor(k,repeat){
     });
     f.act=-1;
   }
+  saveDraft();
   tab="new";openCust=null;render();window.scrollTo(0,0);
-  toast(repeat?"Their last sale is filled in. Check it, then record.":"New sale for "+c.name,2600);
+  if(prevF){
+    offerUndo((repeat?"Loaded "+c.name+"'s last sale":"New sale for "+c.name)+" (replaced previous draft)",function(){
+      f=prevF;formSid++;saveDraft();
+    },8000);
+  }else{
+    toast(repeat?"Their last sale is filled in. Check it, then record.":"New sale for "+c.name,2600);
+  }
 }
 function openCustEdit(k){
   var cl=customers(),c=cl.by[k];
@@ -6894,7 +7085,7 @@ function wire(){
     var ce=$("cancel-edit");
     if(ce)ce.addEventListener("click",function(){
       var id=editing;
-      editing=null;resetForm();
+      exitEditMode();
       tab="sales";render();revealSale(id,false);});
     ["i-qty","i-cost","i-price","i-disc","i-sc","i-se","i-tend"].forEach(function(id){
       var e=$(id);if(e)e.addEventListener("input",liveTotals);});
@@ -6905,6 +7096,10 @@ function wire(){
     };
     var wd=$("welcome-demo");
     if(wd)wd.addEventListener("click",demoStart);
+    var wc=$("welcome-cats");
+    if(wc)wc.addEventListener("click",openRenameCats);
+    var eci=$("edit-cats-inline");
+    if(eci)eci.addEventListener("click",function(){readForm();openRenameCats();});
     // Split: one tap puts whatever cash doesn't cover on E-Pay.
     var sf=$("split-fill");
     if(sf)sf.addEventListener("click",function(){
@@ -7471,6 +7666,7 @@ $("renameSave").onclick=function(){
   nextBase.cash=(prevBase&&prevBase.cash)?prevBase.cash:{amt:0};
   nextBase.epay=(prevBase&&prevBase.epay)?prevBase.epay:{amt:0,since:nowISO};
 
+  var prevSnap=needsRemap?JSON.stringify({db:db,bal:balData,base:balBase,labels:balLabelsArr,hidden:balHiddenArr}):null;
   if(needsRemap){
     // Remap historical balance entries cleanly
     balData.forEach(function(e){
@@ -7501,16 +7697,19 @@ $("renameSave").onclick=function(){
       var qfi=parseInt(qpCatFilter,10);
       qpCatFilter=oldToNew.hasOwnProperty(qfi)?String(oldToNew[qfi]):"all";
     }
+    // Persist ledger.v2 (largest key) first so quota failure never scrambles indices against labels/balance.
+    if(!saveLedger()){
+      var prev=JSON.parse(prevSnap);
+      db=prev.db;balData=prev.bal;balBase=prev.base;balLabelsArr=prev.labels;balHiddenArr=normHidden(prev.hidden||[]);
+      return toast("Not enough storage space to remap categories — copy a backup first",3500);
+    }
   }
 
   saveBalLabels(newLabels);
   saveBalHidden(newHidden);
   balBase=nextBase;
   saveBalBase();
-  if(needsRemap){
-    saveBal();
-    saveLedger();
-  }
+  if(needsRemap)saveBal();
   // If current unsaved item is on a hidden or out-of-range category, switch to first visible category.
   if(tab==="new"&&!editing&&f.items&&f.items[f.act]&&(isCatHidden(f.items[f.act].cat)||!isValidCat(f.items[f.act].cat)))
     f.items[f.act].cat=firstVisibleCat();
@@ -7598,19 +7797,27 @@ $("helpClose").addEventListener("click",closeHelp);
 $("helpBackdrop").addEventListener("click",function(ev){ if(ev.target.id==="helpBackdrop")closeHelp(); });
 document.querySelectorAll("nav button, #settings-btn").forEach(function(b){
   b.addEventListener("click",function(){
-    var changed=tab!==b.dataset.t;
-    if(tab==="new"&&!editing)readForm();
-    if(editing&&b.dataset.t!=="new"){
-      editing=null;
-      resetForm();
+    var nextTab=b.dataset.t;
+    var goTab=function(){
+      var changed=tab!==nextTab;
+      if(tab==="new"&&!editing)readForm();
+      if(editing&&nextTab!=="new")exitEditMode();
+      if(balEditingId&&nextTab!=="balance")balEditingId=null;
+      if(nextTab!=="balance")balFormOpen=false;
+      if(changed){openSale=null;salesLimit=SALES_PAGE;editingItemId=null;}
+      tab=nextTab;confirmDel=null;pendingRestore=null;render();
+      if(changed)window.scrollTo(0,0);
+    };
+    if(editing&&nextTab!=="new"&&isEditDirty()){
+      openSheet(sheetHead("Discard changes?")+
+        '<p class="sheet-lead">You have unsaved edits on this sale. Leave and discard them?</p>'+
+        '<div class="modal-actions"><button class="cancel" data-sheet-close>Keep editing</button>'+
+        '<button class="save" id="disc-edit-go" style="background:var(--negative)">Discard edits</button></div>',
+        function(){$("disc-edit-go").onclick=function(){closeSheet();goTab();};});
+      return;
     }
-    if(balEditingId&&b.dataset.t!=="balance"){
-      balEditingId=null;
-    }
-    if(b.dataset.t!=="balance")balFormOpen=false;
-    if(changed){openSale=null;salesLimit=SALES_PAGE;editingItemId=null;}
-    tab=b.dataset.t;confirmDel=null;pendingRestore=null;render();
-    if(changed)window.scrollTo(0,0);});});
+    goTab();
+  });});
 
 /* ============================================================
    INIT
@@ -7688,12 +7895,20 @@ document.addEventListener("keydown",function(e){
   }
   if(!appUnlocked&&isPinSet())return;
   var modalOpen=$("sheetBackdrop").classList.contains("show")||$("helpBackdrop").classList.contains("show")||$("renameBackdrop").classList.contains("show");
-  if(modalOpen||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(modalOpen)return;
+  if(e.key==="Enter"&&(e.metaKey||e.ctrlKey)&&tab==="new"){
+    e.preventDefault();record();return;
+  }
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
   if(e.key==="/"&&!isTyping()){
     var sInp=$("sales-search")||$("people-search")||$("bal-search");
     if(sInp){e.preventDefault();sInp.focus();}
   }else if(e.key==="Enter"&&tab==="new"&&isTyping()&&document.activeElement.tagName==="INPUT"&&document.activeElement.id!=="i-name"){
-    e.preventDefault();record();
+    e.preventDefault();
+    var aid=document.activeElement.id;
+    if(aid==="i-qty"&&$("i-cost"))$("i-cost").focus();
+    else if(aid==="i-cost"&&$("i-price"))$("i-price").focus();
+    else document.activeElement.blur();
   }
 });
 // Open in two tabs or windows? When the other one saves, reload here first, so this copy
