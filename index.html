@@ -1110,7 +1110,7 @@ var editingItemId=null;
 
 var LEDGER_EXPORT_KEY="ledger_lastexport_v1";
 
-var APP_VERSION="1.13.0";
+var APP_VERSION="1.13.1";
 var THEME_KEY="ledger_theme_v1";
 function getTheme(){try{return localStorage.getItem(THEME_KEY)==="light"?"light":"dark";}catch(e){return "dark";}}
 function setTheme(mode){
@@ -6878,6 +6878,10 @@ function maybeWhatsNew(){
   openSheet(sheetHead("New in Ledger "+APP_VERSION)+
     '<p class="sheet-lead">Your sales, people and Balance are all still here. Here\'s what changed:</p>'+
     '<ul class="wn-list">'+
+    li("Smarter Balance &amp; E-Pay tracking (1.13.1)","<b>Move cash</b> and <b>Close shift</b> by category now only reset the stacks that changed, so your other stacks keep their Reup profit numbers. Back-dated E-Pay sales and expenses now count in your E-Pay wallet, and deleting a cash expense won't add extra Profit.")+
+    li("Better offline &amp; venue Wi-Fi","Ledger now opens right away from cache on slow or flaky venue Wi-Fi, and ignores Wi-Fi login pages so they can't replace your offline app.")+
+    li("Edit Split sales &amp; safer drafts","You can now edit a <b>Split</b> sale's Cash/E-Pay amounts, lower its price, or switch it to Unpaid cleanly. Pressing <b>Enter</b> in a price box won't accidentally record a sale, leaving an edit with unsaved changes asks first, and your half-typed New sale draft stays safe.")+
+    li("Clearer setup &amp; PIN recovery","Rename categories right from <b>New sale</b>, Balance now says <b>Category cash</b> instead of Inventory, desktop downloads skip the extra confirmation popup, and the lock screen has a <b>Forgot PIN?</b> reset if you ever get locked out.")+
     li("Sort your customers (1.13)","Under <b>People</b>, sort by <b>Frequent buyers</b>, <b>Recently active</b> or <b>Most profitable</b>. Anyone with an unpaid tab always stays at the top.")+
     li("Percent discounts","Under <b>More details</b> on New sale, tap <b>%</b> to take a percentage off instead of a dollar amount.")+
     li("Restock list","When something is out or running low, <b>Balance → Stock</b> has a list you can copy or send, with how much of each sold in the last 7 days.")+

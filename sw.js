@@ -1,4 +1,4 @@
-const CACHE = "ledger-v1.13.0-r2";
+const CACHE = "ledger-v1.13.1";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./apple-touch-icon.png", "./icon-192.png", "./icon-512.png"];
 const NET_TIMEOUT_MS = 3500;
 
