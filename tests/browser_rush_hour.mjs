@@ -8,7 +8,7 @@ const read = f => fs.readFileSync(new URL("./fixtures/" + f, import.meta.url), "
 const old = JSON.parse(read("book-1.9.2.json")), NUMBERS = read("numbers.js")
 // The same book without the half-typed sale
 const { ledger_draft_v1: draft, ...book } = old.store
-const store = { ...book, ledger_recap_enabled_v1: "0", ledger_seen_version_v1: "1.13.1" }
+const store = { ...book, ledger_recap_enabled_v1: "0", ledger_seen_version_v1: "1.13.2" }
 const item = name => `[data-preset="${JSON.parse(book["ledger.v2"]).items.find(i => i.name === name).id}"]`
 const last = (p, n = 1) => p.ev(`db.sales.slice(0,${n}).map(s=>[s.name,s.qty,s.rev,s.pay])`)
 

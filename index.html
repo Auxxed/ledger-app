@@ -948,6 +948,57 @@ html[data-theme="light"] .tot-seg button.on{background:#fff;box-shadow:0 2px 6px
 .sum-pre{white-space:pre-wrap;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;line-height:1.5;background:var(--field);border:1px solid var(--border);border-radius:12px;padding:12px;color:var(--text);max-height:52vh;overflow:auto;margin:8px 0 0}
 .receipt-img{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--border-strong);margin-top:10px}
 .receipt-acts{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom));background:var(--surface-alt);padding:12px 0 calc(18px + env(safe-area-inset-bottom));margin:0 0 calc(-18px - env(safe-area-inset-bottom))}
+/* ---- 1.13.2: tidier sections, unified filter panel, compact drawer rows, grouped settings ---- */
+.intro{font-size:13px;line-height:1.45;color:var(--text-secondary);margin:0 2px 14px}
+.sec{font-size:11px;font-weight:800;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.75px;margin:24px 4px 10px;display:flex;align-items:center;gap:8px}
+.sec::after{content:"";flex:1;height:1px;background:var(--border)}
+.sec.sec-row::after,.day-head .sec::after,.row .sec::after{display:none}
+.sec-pill{font-size:10.5px;font-weight:700;letter-spacing:0;text-transform:none;padding:2px 8px;border-radius:999px;background:var(--surface-alt);border:1px solid var(--border);color:var(--text-secondary)}
+.sec-pill.red{background:var(--negative-bg);border-color:var(--negative-border);color:var(--negative)}
+.filter-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:12px;margin-bottom:12px;box-shadow:var(--card-shadow)}
+.filter-card .toolbar{margin-bottom:9px}
+.filter-card .toolbar input,.filter-card .toolbar button{background:var(--field)}
+.filter-card .seg{margin:0}
+.filter-card .seg button{background:var(--field)}
+.filter-acts{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px;padding-top:9px;border-top:1px solid var(--border)}
+.filter-toggle{display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:999px;border:1px solid var(--border);background:var(--field);color:var(--text-secondary);font-size:12px;font-weight:700;min-height:32px;white-space:nowrap}
+.filter-toggle.on{color:var(--accent-hover);border-color:var(--accent-border);background:var(--accent-bg)}
+.filter-drawer{margin-top:10px;padding-top:10px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px}
+.filter-group{display:flex;flex-direction:column;gap:5px}
+.filter-group .lab{margin:0;font-size:10px;color:var(--text-tertiary)}
+.filter-group .seg{margin:0}
+.filter-group .seg button{background:var(--field)}
+.people-controls{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:10px;margin-bottom:12px;box-shadow:var(--card-shadow);display:flex;flex-direction:column;gap:8px}
+.people-controls .toolbar{margin:0}
+.people-controls .toolbar input{background:var(--field)}
+.people-controls .tot-seg{margin:0}
+.people-group-head{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.7px;color:var(--text-secondary);margin:14px 4px 8px}
+.people-group-head:first-child{margin-top:4px}
+.people-group-head.owes{color:var(--negative)}
+.cust-drawer{margin:-2px 0 12px 10px;padding:8px 0 2px 12px;border-left:2px solid var(--accent-border)}
+.cust-drawer .cust-acts,.cust-drawer .paybox,.cust-drawer .settle-all,.cust-drawer .slist{margin-left:0!important}
+.cust-drawer .slist{margin-bottom:0}
+.bal-row{padding:11px 0}
+.bal-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.bal-amt{font-size:16px;margin-top:0;flex-shrink:0}
+.bal-bar{margin-top:7px}
+.bal-actions{display:flex;flex-direction:column;gap:8px;margin-bottom:6px}
+.bal-actions .bal-sec-acts{margin:0}
+.hero-stats{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.hero-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:8px;background:var(--field);border:1px solid var(--border);font-size:12px;font-weight:600;color:var(--text-secondary);font-variant-numeric:tabular-nums}
+.hero-chip b{color:var(--text);font-weight:700}
+.hero-chip.green b{color:var(--positive)}
+.hero-chip.red b{color:var(--negative)}
+.alltime{gap:8px}
+.alltime-cell{background:var(--field);border:1px solid var(--border);border-radius:12px;padding:10px 11px}
+.alltime-cell b{font-size:16px;margin-top:4px;display:block}
+.set-group{padding:0;overflow:hidden}
+.set-item{padding:16px;border-top:1px solid var(--border)}
+.set-item:first-child{border-top:none}
+.set-item .set-desc{margin-bottom:10px}
+.set-item-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.set-item-row .set-desc{margin-bottom:0}
+.sale-sec-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px}
 @media print{
   body *{visibility:hidden!important}
   #sheetBackdrop,#sheetBackdrop *{visibility:visible!important}
@@ -1110,7 +1161,7 @@ var editingItemId=null;
 
 var LEDGER_EXPORT_KEY="ledger_lastexport_v1";
 
-var APP_VERSION="1.13.1";
+var APP_VERSION="1.13.2";
 var THEME_KEY="ledger_theme_v1";
 function getTheme(){try{return localStorage.getItem(THEME_KEY)==="light"?"light":"dark";}catch(e){return "dark";}}
 function setTheme(mode){
@@ -3236,6 +3287,7 @@ function setLedgerExportCount(count){ if(demo)return; try{localStorage.setItem(L
 var salesPayFilter="all";
 var salesCatFilter="all";
 var salesDateFilter="all";
+var salesFiltersOpen=false;
 var salesPeriodFilter=null; // optional {from, to, label} when jumping from a Totals category row
 function salesHideProfitBtnHtml(){
   return ICON.eyeOff+'<span>'+(salesHideProfit?"Profit hidden":"Hide profit")+'</span>';
@@ -3258,24 +3310,33 @@ function vSales(){
   var bt=backupBannerText();
   var banner=bt?'<div class="banner show"><span class="bn-msg">'+bt+'</span>'+
      '<button id="sales-backup-now">Back up</button></div>':"";
-  var segs=[{k:"all",l:"All payments"},{k:"cash",l:"Cash",c:"var(--positive)"},{k:"epay",l:"E-Pay",c:"var(--warning)"},{k:"debt",l:"Unpaid",c:"var(--negative)"}];
+  var segs=[{k:"all",l:"All"},{k:"cash",l:"Cash",c:"var(--positive)"},{k:"epay",l:"E-Pay",c:"var(--warning)"},{k:"debt",l:"Unpaid",c:"var(--negative)"}];
   var dSegs=[{k:"all",l:"All dates"},{k:"today",l:"Today"},{k:"week",l:"Last 7 days"},{k:"month",l:"This month"}];
   var cSegs=[{k:"all",l:"All categories"}].concat(balLabelsArr.map(function(nm,idx){return {k:String(idx),l:nm,idx:idx};})
     .filter(function(g){return !isCatHidden(g.idx)||salesCatFilter===g.k;}));
+  var extraCount=(salesDateFilter!=="all"?1:0)+(salesCatFilter!=="all"?1:0);
+  var drawerOpen=salesFiltersOpen;
   var periodPill=salesPeriodFilter?'<div class="period-pill"><span>Period: '+esc(salesPeriodFilter.label)+'</span>'+
     '<button type="button" id="sales-clear-period" aria-label="Clear period filter">×</button></div>':"";
-  return '<p class="intro">Every sale, grouped by day. Tap one to see the details, edit or delete it.</p>'+
+  return '<p class="intro">Sales grouped by day. Tap any row to view, edit, or print a receipt.</p>'+
   banner+periodPill+
-  '<div class="toolbar"><input type="text" id="sales-search" placeholder="Search sales" value="'+esc(salesSearchQ)+'">'+
-  '<button id="sales-sortToggle">'+(salesSortDesc?"Newest ▾":"Oldest ▴")+'</button></div>'+
-  '<div class="seg" id="sales-seg">'+segs.map(function(g){
-    return '<button data-sfilter="'+g.k+'" class="'+(salesPayFilter===g.k?"on":"")+'">'+
-      (g.c?'<span class="dot" style="width:7px;height:7px;background:'+g.c+'"></span>':'')+g.l+'</button>';}).join("")+'</div>'+
-  '<div class="seg sub-seg" id="sales-dseg">'+dSegs.map(function(g){
-    return '<button data-sdfilter="'+g.k+'" class="'+(!salesPeriodFilter&&salesDateFilter===g.k?"on":"")+'">'+g.l+'</button>';}).join("")+'</div>'+
-  '<div class="seg sub-seg" id="sales-cseg">'+cSegs.map(function(g){
-    return '<button data-scfilter="'+g.k+'" class="'+(salesCatFilter===g.k?"on":"")+'">'+esc(g.l)+'</button>';}).join("")+'</div>'+
-  '<div class="sales-opts">'+hideProfitBtnHtml("sales-hide-profit")+'</div>'+
+  '<div class="filter-card">'+
+    '<div class="toolbar"><input type="text" id="sales-search" placeholder="Search sales…" value="'+esc(salesSearchQ)+'">'+
+      '<button id="sales-sortToggle">'+(salesSortDesc?"Newest ▾":"Oldest ▴")+'</button></div>'+
+    '<div class="seg" id="sales-seg">'+segs.map(function(g){
+      return '<button data-sfilter="'+g.k+'" class="'+(salesPayFilter===g.k?"on":"")+'">'+
+        (g.c?'<span class="dot" style="width:7px;height:7px;background:'+g.c+'"></span>':'')+g.l+'</button>';}).join("")+'</div>'+
+    '<div class="filter-acts">'+
+      '<button type="button" id="sales-filters-toggle" class="filter-toggle'+(drawerOpen||extraCount?" on":"")+'" aria-expanded="'+(drawerOpen?"true":"false")+'">Date &amp; Category'+(extraCount?' · '+extraCount:'')+(drawerOpen?' ▴':' ▾')+'</button>'+
+      hideProfitBtnHtml("sales-hide-profit")+
+    '</div>'+
+    (drawerOpen?'<div class="filter-drawer">'+
+      '<div class="filter-group"><div class="lab">Date</div><div class="seg sub-seg" id="sales-dseg">'+dSegs.map(function(g){
+        return '<button data-sdfilter="'+g.k+'" class="'+(!salesPeriodFilter&&salesDateFilter===g.k?"on":"")+'">'+g.l+'</button>';}).join("")+'</div></div>'+
+      '<div class="filter-group"><div class="lab">Category</div><div class="seg sub-seg" id="sales-cseg">'+cSegs.map(function(g){
+        return '<button data-scfilter="'+g.k+'" class="'+(salesCatFilter===g.k?"on":"")+'">'+esc(g.l)+'</button>';}).join("")+'</div></div>'+
+    '</div>':'')+
+  '</div>'+
   '<div id="sales-list"></div>';
 }
 function matchesPayFilter(s){
@@ -3436,23 +3497,28 @@ function vOwed(){
   var un=db.sales.filter(isUnpaidSale);
   var tot=un.reduce(function(a,b){return a+owedOf(b);},0),unN=countSales(un);
 
-  var head='<p class="intro">Everyone you\'ve sold to by name, and who still owes you. Tap a person to mark sales paid or record a payment.</p>'+
+  var head='<p class="intro">Customers, unpaid tabs, and quick payment tracking.</p>'+
     '<div class="card'+(tot>0?" owed-hero":"")+'">'+
-    '<div class="lab">Total owed to you</div>'+
+    '<div class="card-head"><div class="lab">Total owed to you</div>'+
+      (unN?'<span class="sec-pill red">'+unN+' unpaid</span>':'<span class="sec-pill">All clear</span>')+'</div>'+
     '<div class="big '+(tot>0?"red":"")+'">'+money(tot)+'</div>'+
-    '<div class="tiny">'+(unN?unN+' unpaid '+(unN===1?"sale":"sales"):"Nobody owes you anything right now")+'</div></div>';
+    '<div class="tiny">'+(unN?'Tap a customer below to record a payment or send a receipt.':'Nobody owes you anything right now.')+'</div></div>';
 
   var cl=customers();
   if(!cl.order.length)
     return head+'<div class="empty-state">'+ICON.people+'<div>No customers yet</div>'+
       '<div class="tiny">Add a name when you record a sale and that person shows up here.</div></div>';
 
+  var controls=(cl.order.length>=5||cl.order.length>1)
+    ?'<div class="people-controls">'+
+      (cl.order.length>=5?'<div class="toolbar"><input type="text" id="people-search" placeholder="Search people or notes…" value="'+esc(peopleQ)+'"></div>':'')+
+      (cl.order.length>1?'<div class="seg tot-seg" id="people-sort" role="group" aria-label="Sort people"></div>':'')+
+    '</div>':'';
+
   return head+
-    '<div class="row" style="margin:20px 4px 10px"><div><div class="sec" style="margin:0">Customers</div>'+
-    '<div class="tiny">'+cl.order.length+' '+(cl.order.length===1?"person":"people")+(tot>0?' · unpaid tabs stay on top':'')+'</div></div>'+
+    '<div class="row" style="margin:22px 4px 10px"><div class="sec sec-row" style="margin:0"><span>Customers</span><span class="sec-pill">'+cl.order.length+'</span></div>'+
     hideProfitBtnHtml("people-hide-profit")+'</div>'+
-    (cl.order.length>=5?'<div class="toolbar"><input type="text" id="people-search" placeholder="Search people" value="'+esc(peopleQ)+'"></div>':'')+
-    (cl.order.length>1?'<div class="seg tot-seg" id="people-sort" role="group" aria-label="Sort people"></div>':'')+
+    controls+
     '<div id="people-list"></div>';
 }
 
@@ -3492,15 +3558,22 @@ function renderPeopleList(){
   });
   if(!order.length){box.innerHTML='<div class="muted">No one matches "'+esc(peopleQ)+'".</div>';return;}
 
-  box.innerHTML=order.map(function(k){
+  var unpaidCount=order.filter(function(k){return stats[k].owes>0;}).length;
+  var paidCount=order.length-unpaidCount;
+  var splitSections=unpaidCount>0&&paidCount>0;
+
+  box.innerHTML=order.map(function(k,idx){
     var c=by[k],st=stats[k],rows=c.rows,last=st.last;
     var lastCol=agoColor(last);
     var lim=limitOf(k),overLim=lim>0&&st.owes>=lim;
     var unAgeDays=st.oldestUn?daysSince(st.oldestUn):null;
     var unAgeCol=unAgeDays>=14?"var(--negative)":unAgeDays>=7?"var(--warning)":"";
     var open=openCust===k;
+    var secHead="";
+    if(splitSections&&idx===0)secHead='<div class="people-group-head owes"><span class="dot owed" style="width:7px;height:7px"></span>Needs payment · '+unpaidCount+'</div>';
+    else if(splitSections&&idx===unpaidCount)secHead='<div class="people-group-head">Paid up · '+paidCount+'</div>';
 
-    var card='<div class="card cust'+(st.owes>0?" owes":"")+(open?" open":"")+'" role="button" tabindex="0" aria-expanded="'+(open?"true":"false")+'" '+
+    var card=secHead+'<div class="card cust'+(st.owes>0?" owes":"")+(open?" open":"")+'" role="button" tabindex="0" aria-expanded="'+(open?"true":"false")+'" '+
       'data-cust="'+esc(k)+'">'+
       '<div class="row"><div style="min-width:0">'+
       '<div class="cust-name">'+esc(c.name)+(overLim?'<span class="limit-badge">Over '+money(lim)+' limit</span>':'')+'</div>'+
@@ -3542,7 +3615,7 @@ function renderPeopleList(){
     var unpaidRows=groupSales(rows.filter(isUnpaidSale));
     var paidRows=groupSales(rows.filter(function(s){return !isUnpaidSale(s);}));
     var shownPaid=custShowAll[k]?paidRows:paidRows.slice(0,PEOPLE_HISTORY);
-    var list='<div class="card slist" style="margin-left:12px">'+
+    var list='<div class="card slist">'+
       (unpaidRows.length?'<div class="slist-label" style="color:var(--negative)">Unpaid · '+unpaidRows.length+'</div>'+
         unpaidRows.map(function(g){return saleRowHtml(g,{people:true,hideProfit:salesHideProfit});}).join(""):'')+
       (paidRows.length?'<div class="slist-label">Paid · '+paidRows.length+'</div>'+
@@ -3558,7 +3631,7 @@ function renderPeopleList(){
       (st.owes>0?'<button class="mini-btn" data-cust-remind="'+esc(k)+'">Reminder</button>':'')+
       '<button class="mini-btn edit" data-cust-edit="'+esc(k)+'">Edit</button></div>';
 
-    return card+acts+payBox+all+list+'<div style="height:6px"></div>';
+    return card+'<div class="cust-drawer">'+acts+payBox+all+list+'</div>';
   }).join("");
 }
 
@@ -3782,12 +3855,14 @@ function vTotals(){
     return '<div class="split-cell"><div class="sc-head"><span class="dot '+cls+'"></span>'+label+'</div>'+
       '<div class="sc-val">'+money(d.rev)+'</div>'+
       '<div class="tiny">'+plural(d.n,"sale")+(coll.n>0?' · '+pct(d.n)+'%':'')+'</div></div>';};
+  var heroStats=[];
+  if(!hp)heroStats.push('<span class="hero-chip '+(coll.prof>=0?"green":"red")+'"><b>'+money(coll.prof)+'</b> profit'+(margin!==null?' · '+margin+'%':'')+'</span>');
+  heroStats.push('<span class="hero-chip"><b>'+coll.n+'</b> paid '+(coll.n===1?"sale":"sales")+'</span>');
+  if(coll.n)heroStats.push('<span class="hero-chip">avg <b>'+money(M.closedRev/coll.n)+'</b></span>');
   var hero='<div class="card hero">'+
     '<div class="card-head"><div class="lab">Money in</div><div class="hero-acts">'+hideProfitBtnHtml("tot-hide-profit")+'<button type="button" class="sum-head-btn" id="tot-share-sum">Share summary</button></div></div>'+
     '<div class="hero-num">'+money(coll.rev)+'</div>'+
-    '<div class="tiny">'+(hp?'':'<span class="'+(coll.prof>=0?"green":"red")+'" style="font-weight:700">'+money(coll.prof)+' profit</span>'+
-      (margin!==null?' · '+margin+'% margin':'')+' · ')+coll.n+' paid '+(coll.n===1?"sale":"sales")+
-      (coll.n?' · avg '+money(M.closedRev/coll.n):'')+'</div>'+
+    '<div class="hero-stats">'+heroStats.join("")+'</div>'+
     ((expTot>0||shrinkTotP>0)?'<div class="tiny net-line">'+(expTot>0?'− '+money(expTot)+' expenses':'')+(expTot>0&&shrinkTotP>0?' ':'')+(shrinkTotP>0?'− '+money(shrinkTotP)+' stock loss':'')+(hp?'':' = <b class="'+(net>=0?"green":"red")+'">'+money(net)+' left over</b>')+'</div>':'')+
     deltaHtml+
     (coll.rev>0?'<div class="splitbar">'+
@@ -3915,10 +3990,10 @@ function vTotals(){
   var A=sumFlows(F,-Infinity,Infinity),allProf=A.cash.prof+A.epay.prof,allN=A.cash.n+A.epay.n;
   var allExp=cents(db.exp.reduce(function(a,x){return a+x.amt;},0));
   var allO=cents(db.sales.reduce(function(a,s){return a+owedOf(s);},0));
-  var allTime='<div class="card"><div class="lab" style="margin-bottom:10px">All time</div><div class="alltime">'+
-    '<div><div class="tiny" style="margin:0"><span class="dot cash"></span>Cash</div><b>'+money(A.cash.rev)+'</b></div>'+
-    '<div><div class="tiny" style="margin:0"><span class="dot epay"></span>E-Pay</div><b>'+money(A.epay.rev)+'</b></div>'+
-    '<div><div class="tiny" style="margin:0"><span class="dot owed"></span>Owed</div><b>'+money(allO)+'</b></div>'+
+  var allTime='<div class="card"><div class="alltime">'+
+    '<div class="alltime-cell"><div class="tiny" style="margin:0"><span class="dot cash"></span>Cash</div><b>'+money(A.cash.rev)+'</b></div>'+
+    '<div class="alltime-cell"><div class="tiny" style="margin:0"><span class="dot epay"></span>E-Pay</div><b>'+money(A.epay.rev)+'</b></div>'+
+    '<div class="alltime-cell"><div class="tiny" style="margin:0"><span class="dot owed"></span>Owed</div><b>'+money(allO)+'</b></div>'+
     '</div>'+
     '<div class="tiny" style="margin-top:12px">'+(hp?'':'<b class="'+(allProf>=0?"green":"red")+'">'+money(allProf)+' profit</b> from ')+allN+' paid '+(allN===1?"sale":"sales")+
       (allExp>0?' · '+money(allExp)+' expenses'+(hp?'':' · <b class="'+(allProf-allExp>=0?"green":"red")+'">'+money(allProf-allExp)+' left over</b>'):'')+'</div>'+
@@ -3930,16 +4005,20 @@ function vTotals(){
   var keys=Object.keys(by).map(Number).filter(function(k){return k!==P.from&&k<=nowT&&by[k]>0;})
     .sort(function(a,b){return b-a;});
   if(totMode==="week")keys=keys.slice(0,12);
-  var otherList=keys.length?'<div class="sec">'+{week:"Other weeks",month:"Other months",year:"Other years"}[totMode]+'</div><div class="card list">'+
+  var otherList=keys.length?'<div class="sec">'+{week:"Past weeks",month:"Past months",year:"Past years"}[totMode]+'</div><div class="card list">'+
     keys.map(function(k){return '<button class="list-row" data-goto="'+k+'">'+
       '<span>'+esc(periodOf(totMode,new Date(k),true).label)+'</span><span class="lr-right"><b>'+money(by[k])+'</b>'+ICON.right+'</span></button>';}).join("")+
     '</div>':'';
 
-  var intro='<p class="intro">How it\'s going. Cash and <span class=nw>E-Pay</span> are kept separate, and money counts on the day it comes in.</p>';
+  var intro='<p class="intro">Cash and <span class=nw>E-Pay</span> stay separate, counted on the day money comes in.</p>';
   if(!db.sales.length&&!db.exp.length)return intro+'<div class="empty-state">'+ICON.chart+
     '<div>No sales yet</div><div class="tiny">Your totals show up here once you record a sale.</div></div>'+expCard;
 
-  return intro+modeBar+monthBar+hero+todayCard+dailyCard+catTable+expCard+topCard+custCard+allTime+otherList;
+  var perfSec=(topCard||custCard)?'<div class="sec">Top performers</div>'+topCard+custCard:'';
+  return intro+modeBar+monthBar+hero+todayCard+
+    '<div class="sec">Breakdown</div>'+dailyCard+catTable+expCard+
+    perfSec+
+    '<div class="sec">All time</div>'+allTime+otherList;
 }
 
 var dailyState=null;
@@ -4174,15 +4253,15 @@ function balChipsHtml(latest){
     if(isCatHidden(i)&&!(v>0))return "";
     var pct=inv>0?v/inv*100:0;
     return '<div class="bal-row"><div class="bal-main">'+
-      '<div class="bal-name"><span class="cat-dot" style="background:'+catColor(i)+'"></span>'+esc(labels[i])+
+      '<div class="bal-top"><div class="bal-name"><span class="cat-dot" style="background:'+catColor(i)+'"></span>'+esc(labels[i])+
         (inv>0&&v>0?'<span class="tiny">'+Math.round(pct)+'%</span>':'')+'</div>'+
-      '<div class="bal-amt">'+bmoney(v)+'</div>'+
+        '<div class="bal-amt">'+bmoney(v)+'</div></div>'+
       '<div class="bal-bar"><i style="width:'+pct.toFixed(1)+'%;background:'+catColor(i)+'"></i></div></div>'+
       reupBtnHtml(k,labels[i])+'</div>';
   }).join("")+
   '<div class="bal-row profit"><div class="bal-main">'+
-    '<div class="bal-name"><span class="cat-dot" style="background:'+PROFIT_COLOR+'"></span>Profit<span class="tiny">moves here on Reup (cash only)</span></div>'+
-    '<div class="bal-amt">'+bmoney(latest.cash)+'</div></div>'+
+    '<div class="bal-top"><div class="bal-name"><span class="cat-dot" style="background:'+PROFIT_COLOR+'"></span>Profit<span class="tiny">from Reup</span></div>'+
+      '<div class="bal-amt">'+bmoney(latest.cash)+'</div></div></div>'+
     reupBtnHtml("cash","Profit")+'</div>';
 }
 // "Category cash $x / Profit $y" next to the big total.
@@ -4656,8 +4735,7 @@ function vBalance(){
     '<div class="hero-num" id="bal-sumCurrent">'+bmoney(current)+'</div>'+
     '<div class="bal-split" id="bal-split">'+balSplitHtml(latest)+'</div>'+
     '<div class="bal-rows" id="bal-catSummary">'+balChipsHtml(latest)+'</div>'+
-    '<div class="bal-note">Cash sales add up in each category\'s stack until you tap <b>Reup</b>, which resets that stack to $0 '+
-      'and can move the profit from those sales into <b>Profit</b>. Tap <b>Take out</b> when you pay yourself.</div>'+
+    '<div class="bal-note"><b>Reup</b> resets a stack to $0 and can move its profit into <b>Profit</b>. Tap <b>Take out</b> when you pay yourself.</div>'+
     '</div>';
 
   var field=function(id,k,label){
@@ -4689,12 +4767,15 @@ function vBalance(){
       '<button class="add'+(balEditingId?" editing":"")+'" id="bal-add">'+(balEditingId?"Save changes":"Save entry")+'</button>'+
       (balEditingId?'<button class="cancelEdit show" id="bal-cancelEdit">Cancel</button>':"")+
     '</div>'
-    :'<div><button class="btn w" id="bal-shift-close">Close shift / Count cash</button>'+
+    :'<div class="bal-actions"><button class="btn w" id="bal-shift-close">Close shift / Count cash</button>'+
       '<div class="bal-sec-acts"><button class="btn alt" id="bal-move-cash">Move cash ⇄</button><button class="btn alt" id="bal-form-open">Set by hand</button></div></div>';
 
-  return '<p class="intro">Physical cash from your sales, split by category. E-Pay is tracked in its own wallet below.</p>'+
+  return '<p class="intro">Physical cash drawer by category, E-Pay wallet, and stock counts.</p>'+
   '<div class="banner" id="bal-backupBanner"><span class="bn-msg" id="bal-backupMsg"></span><button id="bal-backupNow">Back up</button></div>'+
-  hero+form+epayWalletCardHtml()+cashLogCardHtml()+stockCardHtml()+
+  hero+form+
+  '<div class="sec">E-Pay &amp; activity</div>'+
+  epayWalletCardHtml()+cashLogCardHtml()+
+  stockCardHtml()+
   '<div class="sec">History</div>'+
   '<div class="toolbar"><input type="text" id="bal-search" placeholder="Search by date or notes" value="'+esc(balSearchQ)+'">'+
     '<button id="bal-sortToggle">'+(balSortDesc?"Newest ▾":"Oldest ▴")+'</button></div>'+
@@ -5025,13 +5106,12 @@ function vBackup(){
   }else{
     items='<div class="card"><div class="tiny" style="margin:0;line-height:1.5">No Quick pick items yet. Tap <b>Add item</b> above, or tick "Save this item to Quick pick" when you record a sale.</div></div>';
   }
-  var qpSecHead='<div class="sec sec-row"><span>Quick pick items</span>'+
+  var qpSecHead='<div class="sec sec-row" style="margin:14px 4px 8px"><span>Quick pick items</span>'+
     (editingItemId==="__new__"?'':'<button type="button" class="add-inline" id="item-add-btn">'+ICON.plus+'<span>Add item</span></button>')+'</div>';
 
-  var lockSection=isPinSet()
-    ?'<div class="sec">App lock</div>'+
-     '<div class="card"><div class="set-title">PIN is on</div>'+
-     '<div class="set-desc">You\'ll need your PIN to open Ledger. Tap the lock at the top to lock it right away.</div>'+
+  var lockItem=isPinSet()
+    ?'<div class="set-item"><div class="set-title">App lock · PIN on</div>'+
+     '<div class="set-desc">Requires your PIN to open Ledger. Tap the lock icon at the top to lock right away.</div>'+
      (pinSetupStep>0?pinSetupFormHtml():
        '<div class="lab">Lock again after leaving the app</div>'+
        '<select id="lock-after" style="margin-bottom:12px">'+
@@ -5043,11 +5123,9 @@ function vBackup(){
        (confirmDel==="pin-remove"?'<button class="btn danger" id="pin-remove">Tap to confirm</button>'
          :'<button class="btn danger-line" id="pin-remove">Remove PIN</button>')+'</div>')+
      '</div>'
-    :'<div class="sec">App lock</div>'+
-     '<div class="card"><div class="set-title">Lock with a PIN</div>'+
-     '<div class="set-desc">Locks the screen if someone picks up your phone. Note: data stays unencrypted in this browser\'s storage; use a password-protected backup for encrypted files.'+
-     (canEncrypt()?'':' (Strong PIN hashing needs HTTPS; this address uses a basic local check.)')+
-     ' There\'s no way to recover a forgotten PIN, so keep a backup.</div>'+
+    :'<div class="set-item"><div class="set-title">App lock (PIN)</div>'+
+     '<div class="set-desc">Locks the screen if someone picks up your phone. Browser storage stays unencrypted; use a password-protected backup for encrypted files.'+
+     (canEncrypt()?'':' (Strong PIN hashing needs HTTPS.)')+'</div>'+
      (pinSetupStep>0?pinSetupFormHtml():'<button class="btn alt w" id="pin-setup-start">Set a PIN</button>')+
      '</div>';
 
@@ -5073,9 +5151,9 @@ function vBackup(){
       '<button id="bk-restore-go" class="btn danger">Replace my data</button>'+
       '</div></div>';
   }else{
-    restoreCard='<div class="card"><div class="set-title">Restore from a backup</div>'+
-      '<div class="set-desc">Works with full backups, copied backups and older sales-only backups. You\'ll see what\'s in it before anything is replaced.</div>'+
-      '<div class="btn-pair"><button class="btn alt" id="bk-pick">Choose file</button>'+
+    restoreCard='<div class="set-item"><div class="set-title">Restore from a backup</div>'+
+      '<div class="set-desc">Supports full, copied, protected, and older sales-only backups. Previewed before anything is replaced.</div>'+
+      '<div class="btn-pair" style="margin-top:0"><button class="btn alt" id="bk-pick">Choose file</button>'+
       '<button class="btn alt" id="bk-paste">Paste backup</button></div>'+
       '<input type="file" id="bk-file" accept=".json,application/json,text/plain" style="display:none">'+
       '</div>';
@@ -5085,63 +5163,63 @@ function vBackup(){
     return '<div class="more-item"><div class="set-title">'+title+'</div><div class="set-desc">'+desc+'</div>'+btn+'</div>';};
 
   var curTheme=getTheme();
-  var themeCard='<div class="sec">Appearance</div>'+
-    '<div class="card"><div class="set-title">Theme</div>'+
-    '<div class="set-desc">Switch between Midnight dark mode and clean Light mode for bright daylight.</div>'+
-    '<div class="theme-seg" id="theme-seg">'+
-      '<button type="button" data-theme-set="dark" class="'+(curTheme==="dark"?"on":"")+'">Midnight Dark</button>'+
-      '<button type="button" data-theme-set="light" class="'+(curTheme==="light"?"on":"")+'">Daylight Light</button>'+
-    '</div></div>';
-
-  var recapCard=themeCard+'<div class="sec">Daily 8:00 PM recap</div>'+
-    '<div class="card"><div class="set-title">8:00 PM sales &amp; profit recap</div>'+
-    '<div class="set-desc">Shows how many sales you made today and their profit starting at 8:00 PM'+(typeof Notification!=="undefined"?' (and sends a browser notification if allowed).':'.')+'</div>'+
-    '<label class="check-row" style="margin:0"><input type="checkbox" id="recap-toggle" '+(isRecapEnabled()?"checked":"")+'>'+
-    '<span>Enable 8:00 PM daily recap</span></label></div>';
-
-  var demoCard=recapCard+'<div class="sec">Show it off</div>'+
-    '<div class="card"><div class="set-title">Demo mode</div>'+
-    '<div class="set-desc">Fills Ledger with made-up sales so you can show someone how it works without showing your real numbers. '+
-    'Your own data isn\'t touched, and nothing you do in the demo is saved.'+(isPinSet()?' Leaving the demo asks for your PIN.':'')+'</div>'+
-    '<button class="btn alt w" id="demo-start">Start demo</button></div>';
+  var prefsGroup='<div class="sec">Preferences &amp; security</div>'+
+    '<div class="card set-group">'+
+      '<div class="set-item"><div class="set-title">Theme</div>'+
+        '<div class="set-desc">Switch between Midnight dark and Daylight light.</div>'+
+        '<div class="theme-seg" id="theme-seg">'+
+          '<button type="button" data-theme-set="dark" class="'+(curTheme==="dark"?"on":"")+'">Midnight Dark</button>'+
+          '<button type="button" data-theme-set="light" class="'+(curTheme==="light"?"on":"")+'">Daylight Light</button>'+
+        '</div></div>'+
+      '<div class="set-item"><div class="set-title">8:00 PM daily recap</div>'+
+        '<div class="set-desc">Shows today\'s sales &amp; profit summary after 8:00 PM'+(typeof Notification!=="undefined"?' (plus optional browser alert).':'.')+'</div>'+
+        '<label class="check-row" style="margin:0"><input type="checkbox" id="recap-toggle" '+(isRecapEnabled()?"checked":"")+'>'+
+        '<span>Enable 8:00 PM daily recap</span></label></div>'+
+      lockItem+
+      '<div class="set-item"><div class="set-item-row"><div><div class="set-title">Demo mode</div>'+
+        '<div class="set-desc">Try made-up numbers without touching your real book.'+(isPinSet()?' Leaving asks for your PIN.':'')+'</div></div>'+
+        '<button class="btn alt sm" id="demo-start" style="flex-shrink:0">Start demo</button></div></div>'+
+    '</div>';
 
   var visCats=[],hidCount=0;
   balLabelsArr.forEach(function(nm,idx){if(isCatHidden(idx))hidCount++;else visCats.push(nm);});
-  var catCard='<div class="sec">Categories</div>'+
-    '<div class="card"><div class="set-title">'+visCats.map(esc).join(" · ")+'</div>'+
-    '<div class="set-desc">'+visCats.length+' active'+(hidCount?' · '+hidCount+' hidden':'')+' — used in Balance and when you record a sale.</div>'+
-    '<button class="btn alt w" id="renameCats">Manage categories</button></div>';
+  var catCard='<div class="card"><div class="set-item-row"><div style="min-width:0">'+
+    '<div class="set-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+visCats.map(esc).join(" · ")+'</div>'+
+    '<div class="set-desc" style="margin:0">'+visCats.length+' active'+(hidCount?' · '+hidCount+' hidden':'')+' categories</div></div>'+
+    '<button class="btn alt sm" id="renameCats" style="flex-shrink:0">Manage</button></div></div>';
 
   // In demo mode there's nothing real to back up, restore or lock.
-  if(demo)return '<p class="intro">You\'re looking at made-up numbers. Backups, restore and the app lock are switched off until you leave the demo.</p>'+
+  if(demo)return '<p class="intro">Made-up numbers. Backups, restore and app lock are off until you exit demo.</p>'+
     '<div class="card"><div class="set-title">Demo mode is on</div>'+
-    '<div class="set-desc">Try anything you like: record sales, take payments, Reup. None of it is saved, and your own data is waiting exactly as you left it.</div>'+
+    '<div class="set-desc">Try anything you like. None of it is saved, and your real data stays untouched.</div>'+
     '<button class="btn w" id="demo-exit2">Exit demo</button></div>'+
+    '<div class="sec">Catalog</div>'+
     catCard+
     qpSecHead+items+
     '<div class="version">Demo data · Ledger v'+APP_VERSION+'</div>';
 
-  return '<p class="intro">Everything is saved on this device only, so keep a recent backup somewhere safe.</p>'+
-  '<div class="sec">Backup</div>'+
-  '<div class="card"><div class="set-title">Back up everything</div>'+
-  '<div class="set-desc">One file with your sales, Quick pick items, expenses, Balance and category names. '+
-  'Save it somewhere safe, like Files or iCloud, or email it to yourself.</div>'+
-  lastBackupHtml()+
-  '<button class="btn w" id="bk-full">Back up everything</button>'+
-  '<button class="btn alt w" id="bk-copy" style="margin-top:8px">Copy backup as text</button>'+
-  '<div class="hint-line">If saving a file doesn\'t work where you open Ledger, copy it instead and paste it into a note or an email to yourself.</div>'+
-  '</div>'+
-  restoreCard+
+  var backupSection='<div class="sec">Backups &amp; restore</div>'+
+    (pendingRestore
+      ?restoreCard
+      :'<div class="card set-group">'+
+        '<div class="set-item"><div class="set-title">Back up everything</div>'+
+        '<div class="set-desc">One file with your sales, Quick pick items, expenses, Balance, and categories.</div>'+
+        lastBackupHtml()+
+        '<div class="btn-pair" style="margin-top:0"><button class="btn" id="bk-full">Save backup</button>'+
+        '<button class="btn alt" id="bk-copy">Copy as text</button></div>'+
+        '</div>'+
+        restoreCard+
+      '</div>');
 
+  return '<p class="intro">Stored locally on this device only. Keep a recent backup somewhere safe.</p>'+
+  backupSection+
+  '<div class="sec">Catalog</div>'+
   catCard+
-
   qpSecHead+
-  '<div class="tiny" style="margin:-4px 4px 10px;line-height:1.5">Shortcuts at the top of New sale, grouped by category. Removing one doesn\'t touch sales you\'ve already recorded.</div>'+
   items+
-  lockSection+
-  demoCard+
+  prefsGroup+
 
-  '<div class="sec">More</div>'+
+  '<div class="sec">Exports &amp; advanced</div>'+
   '<details class="more" id="more-panel"'+(moreOpen?" open":"")+'>'+
     '<summary><div><div class="set-title" style="margin:0">More backup options</div>'+
     '<div class="set-desc">Password-protected backup, spreadsheets, clearing Balance</div></div>'+ICON.right+'</summary>'+
@@ -6767,7 +6845,7 @@ function blankForm(){
 function resetViewState(){
   editing=null;openCust=null;openSale=null;totAnchor=null;totMode="month";expShowAll=false;topAll={item:false,cust:false};
   balEditingId=null;balFormOpen=false;pendingRestore=null;confirmDel=null;editingItemId=null;
-  salesSearchQ="";salesPayFilter="all";salesDateFilter="all";salesCatFilter="all";salesPeriodFilter=null;qpCatFilter="all";peopleQ="";balSearchQ="";salesLimit=SALES_PAGE;custShowAll=nullMap();ppSplitCust=null;
+  salesSearchQ="";salesPayFilter="all";salesDateFilter="all";salesCatFilter="all";salesFiltersOpen=false;salesPeriodFilter=null;qpCatFilter="all";peopleQ="";balSearchQ="";salesLimit=SALES_PAGE;custShowAll=nullMap();ppSplitCust=null;
 }
 function demoStart(){
   if(demo)return;
@@ -6878,6 +6956,7 @@ function maybeWhatsNew(){
   openSheet(sheetHead("New in Ledger "+APP_VERSION)+
     '<p class="sheet-lead">Your sales, people and Balance are all still here. Here\'s what changed:</p>'+
     '<ul class="wn-list">'+
+    li("Cleaner layout &amp; sections (1.13.2)","<b>Sales</b> now tucks Date and Category filters into a tidy <b>Filters</b> panel so more sales fit on screen. <b>People</b> separates <b>Needs payment</b> from <b>Paid up</b> with a cleaner expanded drawer. <b>Totals</b>, <b>Balance</b> and <b>Settings</b> are grouped into clear, scannable sections with compact cash drawer rows and stat pills.")+
     li("Smarter Balance &amp; E-Pay tracking (1.13.1)","<b>Move cash</b> and <b>Close shift</b> by category now only reset the stacks that changed, so your other stacks keep their Reup profit numbers. Back-dated E-Pay sales and expenses now count in your E-Pay wallet, and deleting a cash expense won't add extra Profit.")+
     li("Better offline &amp; venue Wi-Fi","Ledger now opens right away from cache on slow or flaky venue Wi-Fi, and ignores Wi-Fi login pages so they can't replace your offline app.")+
     li("Edit Split sales &amp; safer drafts","You can now edit a <b>Split</b> sale's Cash/E-Pay amounts, lower its price, or switch it to Unpaid cleanly. Pressing <b>Enter</b> in a price box won't accidentally record a sale, leaving an edit with unsaved changes asks first, and your half-typed New sale draft stays safe.")+
@@ -7263,6 +7342,11 @@ function wire(){
       seg.querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x===b);});
       renderSalesList();
     };
+    var sft=$("sales-filters-toggle");
+    if(sft)sft.addEventListener("click",function(){
+      salesFiltersOpen=!salesFiltersOpen;
+      render();
+    });
     var dseg=$("sales-dseg");
     if(dseg)dseg.onclick=function(ev){
       var b=ev.target.closest("[data-sdfilter]");if(!b)return;
@@ -7469,8 +7553,10 @@ function wire(){
       toast(la.value==="-1"?"Locks only when the app is closed":"Auto-lock updated");
     });
 
-    $("bk-full").addEventListener("click",doFullBackup);
-    $("bk-copy").addEventListener("click",copyBackup);
+    var bkFull=$("bk-full");
+    if(bkFull)bkFull.addEventListener("click",doFullBackup);
+    var bkCopy=$("bk-copy");
+    if(bkCopy)bkCopy.addEventListener("click",copyBackup);
     var bkPaste=$("bk-paste");
     if(bkPaste)bkPaste.addEventListener("click",openPasteRestore);
 
